@@ -336,7 +336,7 @@ process termination and mocked barriers do not satisfy that qualification.
 | make test-stage2 | 17 | Backend admission, canonical paths, generations, concurrency, rollover/rollback, completed bootstrap and same-shell ownership/trap contracts |
 | make test-stage3 | 8 | Actual command adapters, batch outcomes/receipts, FILE/CHAIN |
 | make test-stage4 | 11 | Trust/CRL errors, idempotent revocation, read-only plans, failed refresh, root CRL display errors and empty/revoked lists |
-| make test-stage5 | 10 | Effective key/profile matrix, SANs, names, configuration completeness |
+| make test-stage5 | 11 | Effective key/profile matrix, SANs, names, configuration completeness |
 | make test-stage6 | 16 | Interrupted commits, killed issuer, preserved replacements, publication resume, rollover generator ownership and cleanup handoff |
 | make test-stage7 | 13 | Audit A01–A06, state loss, Make transport, key strength, SAN equality and UTF-8 |
 | make test-stage8 | 14 | Controlled cleanup, chain lifetime admission, DNS/IP/email/URI/subject and reference-time verification, CN-only batch and historical CRLs |

@@ -516,8 +516,23 @@ gen_private_key() {
       _run "$OPENSSL" genpkey -algorithm "$ed_alg" -out "$out"
       ;;
 
+    ml-dsa-44|ml-dsa-65|ml-dsa-87|mldsa44|mldsa65|mldsa87|slh-dsa-*|ml-kem-*|mlkem*)
+      local pqc_alg
+      case "$alg" in
+        mldsa44) pqc_alg="ML-DSA-44" ;;
+        mldsa65) pqc_alg="ML-DSA-65" ;;
+        mldsa87) pqc_alg="ML-DSA-87" ;;
+        mlkem512) pqc_alg="ML-KEM-512" ;;
+        mlkem768) pqc_alg="ML-KEM-768" ;;
+        mlkem1024) pqc_alg="ML-KEM-1024" ;;
+        *) pqc_alg="$(printf '%s' "$alg" | tr '[:lower:]' '[:upper:]')" ;;
+      esac
+      info "Generating private key ${pqc_alg} via genpkey…"
+      _run "$OPENSSL" genpkey -algorithm "$pqc_alg" -out "$out"
+      ;;
+
     *)
-      die "Invalid KEY_ALG: ${alg} (expected: RSA, EC, or EdDSA/Ed25519/Ed448)"
+      die "Invalid KEY_ALG: ${alg} (expected: ML-DSA-65, ML-DSA-44, ML-DSA-87, SLH-DSA-*, RSA, EC, or EdDSA/Ed25519/Ed448)"
       ;;
   esac
 
@@ -589,7 +604,10 @@ inspect_private_key_metadata() {
     DETECTED_KEY_SIZE="$(awk -F'[() ]' '/Private-Key:/ {for (i=1;i<=NF;i++) if ($i ~ /^[0-9]+$/) {print $i; exit}}' <<<"$pkey_text")"
     return 0
   fi
-
+  if grep -Eq '^(ML-DSA-(44|65|87)|SLH-DSA-[A-Za-z0-9-]+|ML-KEM-(512|768|1024)) Private-Key:' <<<"$pkey_text"; then
+    DETECTED_KEY_ALG="$(awk '/Private-Key:/ {print $1; exit}' <<<"$pkey_text" | tr '[:lower:]' '[:upper:]')"
+    return 0
+  fi
 
   die "Unsupported or unreadable key: $key_path"
 }

@@ -307,6 +307,11 @@ if [[ -s "$KEY_PATH" ]]; then
           needs_rekey=1
         fi
         ;;
+      ML-DSA-44|ML-DSA-65|ML-DSA-87|SLH-DSA-*|ML-KEM-*)
+        if [[ "$existing_alg" != "$want_alg" ]]; then
+          needs_rekey=1
+        fi
+        ;;
       *)
         warn "Unknown KEY_ALG='$want_alg' — forcing rekey."
         needs_rekey=1

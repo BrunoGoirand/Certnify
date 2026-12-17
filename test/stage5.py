@@ -78,7 +78,10 @@ class Policy(unittest.TestCase):
     def test_effective_key_metadata_matrix(self):
         for alg, option, expected in [('RSA', 'KEY_SIZE=2048', 'RSA'), ('EC', 'KEY_CURVE=prime256v1', 'EC'),
                                       ('EC', 'KEY_CURVE=secp384r1', 'EC'), ('EC', 'KEY_CURVE=secp521r1', 'EC'),
-                                      ('Ed25519', 'KEY_SIZE=2048', 'ED25519'), ('Ed448', 'KEY_SIZE=2048', 'ED448')]:
+                                      ('Ed25519', 'KEY_SIZE=2048', 'ED25519'), ('Ed448', 'KEY_SIZE=2048', 'ED448'),
+                                      ('ML-DSA-44', 'KEY_SIZE=2048', 'ML-DSA-44'),
+                                      ('ML-DSA-65', 'KEY_SIZE=2048', 'ML-DSA-65'),
+                                      ('ML-DSA-87', 'KEY_SIZE=2048', 'ML-DSA-87')]:
             script = 'source bin/pki-env.sh; gen_private_key "$KEY_ALG" "${KEY_SIZE:-2048}" "${KEY_CURVE:-prime256v1}" probe.key.pem >/dev/null; inspect_private_key_metadata probe.key.pem; printf "%s|%s|%s|%s" "$DETECTED_KEY_ALG" "$DETECTED_KEY_SIZE" "$DETECTED_KEY_CURVE" "$DETECTED_KEY_EDDSA"'
             key, value = option.split('=', 1)
             r = self.run_cmd(['bash', '-c', script], KEY_ALG=alg, **{key: value})
@@ -165,6 +168,13 @@ class Policy(unittest.TestCase):
         for alg in ['Ed25519', 'Ed448']:
             self.make('server', 'CN=' + alg.lower() + '.example', 'KEY_ALG=' + alg)
             self.assertNotIn('Key Encipherment', self.cert('intm-web-ca/certs/' + alg.lower() + '.example.cert.pem'))
+
+    def test_pqc_leaf_profiles(self):
+        for alg in ['ML-DSA-65', 'ML-DSA-44']:
+            self.make('server', 'CN=' + alg.lower() + '.example', 'KEY_ALG=' + alg)
+            cert_text = self.cert('intm-web-ca/certs/' + alg.lower() + '.example.cert.pem')
+            self.assertIn('Digital Signature', cert_text)
+            self.assertNotIn('Key Encipherment', cert_text)
 
     def test_explicit_sans_and_invalid_inputs(self):
         self.make('server', 'CN=cn.example', 'SAN_DNS=other.example', 'SAN_IP=2001:db8::1,127.0.0.1', 'SAN_URI=spiffe://service/path,urn:example:value')

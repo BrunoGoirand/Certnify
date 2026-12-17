@@ -107,6 +107,15 @@ check_key_generation_policy() {
     EDDSA)
       case "${KEY_EDDSA:-Ed25519}" in Ed25519|ed25519|Ed448|ed448) ;; *) die "Unsupported EdDSA variant" ;; esac
       ;;
+    ML-DSA-44|ML-DSA-65|ML-DSA-87) ;;
+    SLH-DSA-*)
+      case "$alg" in
+        SLH-DSA-SHA2-128S|SLH-DSA-SHA2-128F|SLH-DSA-SHA2-192S|SLH-DSA-SHA2-192F|SLH-DSA-SHA2-256S|SLH-DSA-SHA2-256F|\
+        SLH-DSA-SHAKE-128S|SLH-DSA-SHAKE-128F|SLH-DSA-SHAKE-192S|SLH-DSA-SHAKE-192F|SLH-DSA-SHAKE-256S|SLH-DSA-SHAKE-256F) ;;
+        *) die "Unsupported SLH-DSA variant: $alg" ;;
+      esac
+      ;;
+    ML-KEM-512|ML-KEM-768|ML-KEM-1024) ;;
     *) die "Unsupported KEY_ALG: $alg" ;;
   esac
 }
@@ -127,6 +136,13 @@ normalize_key_request() {
         ED448) KEY_ALG=ED448; KEY_EDDSA=Ed448 ;;
         *) die "Unsupported EdDSA variant" ;;
       esac ;;
+    MLDSA44|ML-DSA-44) KEY_ALG=ML-DSA-44 ;;
+    MLDSA65|ML-DSA-65) KEY_ALG=ML-DSA-65 ;;
+    MLDSA87|ML-DSA-87) KEY_ALG=ML-DSA-87 ;;
+    MLKEM512|ML-KEM-512) KEY_ALG=ML-KEM-512 ;;
+    MLKEM768|ML-KEM-768) KEY_ALG=ML-KEM-768 ;;
+    MLKEM1024|ML-KEM-1024) KEY_ALG=ML-KEM-1024 ;;
+    SLH-DSA-*) ;;
     RSA|EC) ;;
     *) die "Unsupported KEY_ALG: $KEY_ALG" ;;
   esac
@@ -234,8 +250,8 @@ select_leaf_policy() {
     RSA:*) [[ "$usage" != *keyAgreement* ]] || die "RSA cannot perform keyAgreement" ;;
     *:*)
       [[ "$usage" != *keyEncipherment* && "$usage" != *dataEncipherment* ]] || die "Profile $EXT_SECTION requires an RSA encryption key (effective key: $algorithm)"
-      if [[ "$algorithm" == ED25519 || "$algorithm" == ED448 ]]; then
-        [[ "$usage" != *keyAgreement* ]] || die "EdDSA keys cannot perform keyAgreement"
+      if [[ "$algorithm" == ED25519 || "$algorithm" == ED448 || "$algorithm" == ML-DSA-* || "$algorithm" == SLH-DSA-* ]]; then
+        [[ "$usage" != *keyAgreement* ]] || die "$algorithm keys cannot perform keyAgreement"
       fi ;;
   esac
 }
