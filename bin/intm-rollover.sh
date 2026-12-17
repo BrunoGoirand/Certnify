@@ -5,7 +5,7 @@ source "$(dirname "$0")/pki-env.sh"
 pki_begin
 : "${KIND:?KIND required}"
 : "${INT_CN:?INT_CN required}"
-: "${DAYS:=3650}"; : "${KEY_ALG:=EC}"; : "${KEY_CURVE:=secp384r1}"
+: "${DAYS:=3650}"; : "${KEY_ALG:=ML-DSA-65}"; : "${KEY_CURVE:=secp384r1}"
 normalize_key_request
 check_key_generation_policy "$KEY_ALG" "${KEY_SIZE:-4096}" "$KEY_CURVE"
 check_config root

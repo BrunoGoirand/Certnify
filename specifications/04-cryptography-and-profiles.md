@@ -8,7 +8,9 @@ letters), 3.x and 4.1.x, and rejects LibreSSL and other release families. See th
 and [support evidence](09-compatibility-and-limitations.md#openssl-support-and-evidence).
 Admission is not a claim about vendor support lifetimes.
 
-RSA uses `genpkey -algorithm RSA` and a configurable bit count, default 4096 and minimum 2048 bits. The minimum also applies to reused keys. Issuance and ordinary chain verification explicitly use OpenSSL authentication level 2. EC uses named parameters with prime256v1, secp384r1, or secp521r1 only. EdDSA uses Ed25519 or Ed448; an explicit variant in `KEY_ALG` overrides `KEY_EDDSA`. No passphrase is requested and no key encryption is configured.
+By default, Certnify delivers a **Quantum-Safe** PKI using NIST FIPS 204 **ML-DSA-65** (Module-Lattice Digital Signature Algorithm). Additional supported Post-Quantum Cryptography (PQC) algorithms include ML-DSA-44, ML-DSA-87, stateless hash-based signatures NIST FIPS 205 **SLH-DSA** (SHA2/SHAKE variants), and key encapsulation NIST FIPS 203 **ML-KEM** (ML-KEM-512, ML-KEM-768, ML-KEM-1024).
+
+For backward compatibility with classical systems, RSA (default 4096 bits, minimum 2048 bits), EC (prime256v1, secp384r1, secp521r1), and EdDSA (Ed25519, Ed448) remain fully supported when explicitly requested via `KEY_ALG`. Issuance and ordinary chain verification explicitly use OpenSSL authentication level 2. No passphrase is requested and no key encryption is configured.
 
 SHA-256 is the configured digest for RSA/EC requests and signatures. The root generator omits its explicit digest switch when the actual reused/generated key is EdDSA. Other paths still pass SHA-256 options; algorithm/backend combinations need explicit interoperability tests. The signature algorithm is determined by the signing authority's key, not the leaf public-key type.
 
@@ -48,7 +50,7 @@ No supplied profile defines AIA, CRL distribution points, certificate policies, 
 ## Leaf profile compatibility
 
 Server/client defaults depend on the key actually reused or generated. RSA uses
-server_cert/client_cert; EC and both EdDSA variants use server_ec/client_ec.
+server_cert/client_cert; PQC algorithms (ML-DSA, SLH-DSA), EC, and both EdDSA variants use server_ec/client_ec.
 Wrappers and direct gen-leaf invocation share this decision. Direct invocation
 without ACTION defaults to the server profile and 397 days; it still requires
 an explicit authority selector. PROFILE and EXT_SECTION are explicit overrides,
@@ -56,8 +58,8 @@ with EXT_SECTION taking precedence.
 
 Requested profiles must describe a leaf (CA:false without CA signing usage).
 keyEncipherment/dataEncipherment require RSA in the supported key set; RSA cannot
-perform keyAgreement, and EdDSA cannot perform encryption or key agreement.
-Therefore smime_encrypt and the legacy combined smime profile reject EC/EdDSA
+perform keyAgreement, and EdDSA/ML-DSA/SLH-DSA cannot perform encryption or key agreement.
+Therefore smime_encrypt and the legacy combined smime profile reject EC/EdDSA/ML-DSA/SLH-DSA
 keys; use a signing profile for a signing-only key. A reused EC key remains EC
 when KEY_ALG=RSA is requested without forcing a new key. The profile is selected
 accordingly; an explicitly incompatible profile fails before signing.

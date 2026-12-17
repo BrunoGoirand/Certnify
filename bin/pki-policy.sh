@@ -126,7 +126,7 @@ assert_private_key_policy() {
 }
 
 normalize_key_request() {
-  KEY_ALG="$(printf '%s' "${KEY_ALG:-RSA}" | tr '[:lower:]' '[:upper:]')"
+  KEY_ALG="$(printf '%s' "${KEY_ALG:-ML-DSA-65}" | tr '[:lower:]' '[:upper:]')"
   case "$KEY_ALG" in
     ED25519) KEY_EDDSA=Ed25519 ;;
     ED448) KEY_EDDSA=Ed448 ;;

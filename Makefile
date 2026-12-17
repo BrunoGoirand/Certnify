@@ -122,8 +122,8 @@ help:
 # Allow overriding the OpenSSL binary (e.g., OPENSSL=/usr/local/opt/openssl@3/bin/openssl)
 OPENSSL      ?= openssl
 
-# RSA | EC | EdDSA | Ed25519 | Ed448
-KEY_ALG       ?= RSA
+# ML-DSA-65 (Quantum-Safe default) | ML-DSA-44 | ML-DSA-87 | SLH-DSA-* | RSA | EC | EdDSA | Ed25519 | Ed448
+KEY_ALG       ?= ML-DSA-65
 # RSA only
 KEY_SIZE      ?= 4096
 # EC only (prime256v1|secp384r1)

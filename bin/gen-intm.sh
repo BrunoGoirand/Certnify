@@ -122,13 +122,12 @@ O="${O:-}"
 OU="${OU:-}"
 DAYS="${DAYS:-3650}"                   # 10 years by default for an intermediate
 
-#KEY_ALG="${KEY_ALG:-RSA}"
+#KEY_ALG="${KEY_ALG:-ML-DSA-65}"
 #KEY_SIZE="${KEY_SIZE:-4096}"
 #KEY_CURVE="${KEY_CURVE:-prime256v1}"
 
 # trim/normalize
-# RSA | EC | EdDSA
-KEY_ALG="$(echo "${KEY_ALG:-RSA}" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//' | tr '[:lower:]' '[:upper:]')"
+KEY_ALG="$(echo "${KEY_ALG:-ML-DSA-65}" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//' | tr '[:lower:]' '[:upper:]')"
 # used if RSA only
 KEY_SIZE="$(echo "${KEY_SIZE:-4096}" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
 # used if EC: prime256v1|secp384r1

@@ -170,8 +170,7 @@ DN_MAXLEN="${DN_MAXLEN:-128}"
 FORCE_NEW_KEY="${FORCE_NEW_KEY:-0}"   # 0|1|rotate
 
 # trim/normalize
-# RSA | EC | EdDSA
-KEY_ALG="$(echo "${KEY_ALG:-RSA}" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//' | tr '[:lower:]' '[:upper:]')"
+KEY_ALG="$(echo "${KEY_ALG:-ML-DSA-65}" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//' | tr '[:lower:]' '[:upper:]')"
 # used if RSA only
 KEY_SIZE="$(echo "${KEY_SIZE:-4096}" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
 # used if EC: prime256v1|secp384r1

@@ -131,14 +131,13 @@ DN_MAXLEN="${DN_MAXLEN:-128}"
 
 DAYS="${DAYS:-7300}"                  # 20 years
 
-#KEY_ALG="${KEY_ALG:-RSA}"            # RSA | EC | EdDSA
+#KEY_ALG="${KEY_ALG:-ML-DSA-65}"      # ML-DSA-65 | ML-DSA-44 | ML-DSA-87 | SLH-DSA-* | RSA | EC | EdDSA
 #KEY_SIZE="${KEY_SIZE:-4096}"         # used if RSA only
 #KEY_CURVE="${KEY_CURVE:-prime256v1}" # used if EC: prime256v1|secp384r1
 #KEY_EDDSA="${KEY_EDDSA:-Ed25519}"    # used if EdDSA: Ed25519 | Ed448
 
 # trim/normalize
-# RSA | EC | EdDSA
-KEY_ALG="$(echo "${KEY_ALG:-RSA}" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//' | tr '[:lower:]' '[:upper:]')"
+KEY_ALG="$(echo "${KEY_ALG:-ML-DSA-65}" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//' | tr '[:lower:]' '[:upper:]')"
 # used if RSA only
 KEY_SIZE="$(echo "${KEY_SIZE:-4096}" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
 # used if EC: prime256v1|secp384r1|secp521r1
