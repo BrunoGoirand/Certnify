@@ -1,18 +1,21 @@
 <a href="https://certnify.org/"><img alt="Logo Certnify" src="image/Certnify.png" width="300"></a>
 
-# Certnify
+# Certnify — Outillage PKI privée Quantum-Safe
 
 [English](README.md) · [Démarrage en production](QUICKSTART-fr.md)
 
-Certnify est un outil de gestion de PKI privée locale, écrit en Bash, avec une
-interface Make et un moteur OpenSSL. Il gère une racine autosignée, des autorités
-intermédiaires et l’émission, la vérification, la révocation et le remplacement
-des certificats.
+Certnify est un outil de gestion de PKI privée locale **Quantum-Safe par défaut**, écrit
+en Bash avec une interface Make et un moteur OpenSSL. Dès l’installation, il délivre
+une sécurité cryptographique post-quantique native basée sur **NIST FIPS 204 (ML-DSA-65)**
+pour immuniser les hiérarchies d’autorités et les certificats émis contre les attaques
+d’ordinateurs quantiques (notamment l’algorithme de Shor).
 
-Il couvre l’authentification TLS serveur/client, la signature de code, la signature
-et le chiffrement S/MIME, le scellement documentaire et les certificats de signature
-d’horodatage. Il émet les certificats ; il ne fournit pas lui-même de serveur TLS,
-de signature documentaire ou de service d’horodatage.
+Il gère une racine autosignée, des autorités intermédiaires et l’émission, la vérification,
+la révocation et le remplacement des certificats pour l’authentification TLS serveur/client,
+la signature de code, S/MIME, le scellement documentaire et l’horodatage — tout en préservant
+une rétrocompatibilité complète avec les algorithmes classiques (RSA, EC, EdDSA). Il émet les
+certificats ; il ne fournit pas lui-même de serveur TLS, de signature documentaire ou de
+service d’horodatage.
 
 [Licence MIT](LICENSE.txt) · © 2025–2026 Bruno Goirand
 
@@ -27,7 +30,8 @@ source explicite est inclus. Voir le [guide de versionnement et de préparation 
 
 ## Fonctionnalités et périmètre
 
-- Quantum-Safe par défaut : signatures NIST FIPS 204 ML-DSA-65, avec prise en charge de ML-DSA-44/87, SLH-DSA, ML-KEM, ainsi que des clés classiques RSA, EC et EdDSA ; profils adaptés à la clé réelle.
+- **Quantum-Safe par défaut** : Signatures natives NIST FIPS 204 ML-DSA-65 pour la racine, les intermédiaires et les feuilles.
+- **Suite PQC & Classique complète** : ML-DSA-44/65/87, NIST FIPS 205 SLH-DSA (signatures à base de hachage), NIST FIPS 203 ML-KEM, ainsi que les clés classiques RSA, EC (P-256/384/521) et EdDSA (Ed25519/Ed448) ; profils adaptés à la clé réelle.
 - SAN DNS, IP, email et URI, avec validation explicite et valeurs par défaut définies.
 - Intermédiaires `web`, `auth`, `code`, `smime` et `archive`, et autorités personnalisées.
 - Sélection exacte par CN, protection contre les doublons actifs et conservation des générations d’émetteur.
