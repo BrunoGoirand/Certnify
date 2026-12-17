@@ -25,7 +25,7 @@ manifest is packaged. See the [versioning contract and manual release procedure]
 
 ## Capabilities and scope
 
-- RSA, named-curve EC, Ed25519 and Ed448 keys; profiles selected against the actual key.
+- Quantum-Safe by default: NIST FIPS 204 ML-DSA-65 signatures, with support for ML-DSA-44/87, SLH-DSA, ML-KEM, alongside classical RSA, EC, and EdDSA keys; profiles selected against the actual key.
 - DNS, IP, email and URI SANs, with explicit validation and deterministic defaults.
 - Intermediate kinds `web`, `auth`, `code`, `smime` and `archive`, plus custom authorities.
 - Exact CN selection, duplicate-active-CN protection and retained issuer generations.
@@ -102,8 +102,8 @@ required intermediate before issuing leaves. Shortcuts are `int-web`, `int-auth`
 
 | Target | Default authority | Leaf days | Default profile |
 | --- | --- | ---: | --- |
-| `server` | `intm-web-ca` | 397 | RSA: `server_cert`; EC/EdDSA: `server_ec` |
-| `user` | `intm-auth-ca` | 825 | RSA: `client_cert`; EC/EdDSA: `client_ec` |
+| `server` | `intm-web-ca` | 397 | PQC/EC/EdDSA: `server_ec`; RSA: `server_cert` |
+| `user` | `intm-auth-ca` | 825 | PQC/EC/EdDSA: `client_ec`; RSA: `client_cert` |
 | `dev`, `code` | `intm-code-ca` | 730 | `code_sign` |
 | `email` | `intm-smime-ca` | 730 | `smime` (combined signing/encryption) |
 | `doc`, `archive` | `intm-archive-ca` | 3600 | `archive` |

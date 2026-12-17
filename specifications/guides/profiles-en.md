@@ -7,13 +7,17 @@ shows the command interface; it does not define a second extension policy.
 Generate the required root and intermediate first. Typical issuance commands:
 
 ```sh
-make server CN=app.example.test KEY_ALG=EC SAN_DNS=app.example.test,api.example.test
-make user CN=user@example.test KEY_ALG=Ed25519
-make code CN="Signing Key" KEY_ALG=EC
-make email CN=user@example.test SMIME_MODE=sign KEY_ALG=EC
+# Default Quantum-Safe issuance (ML-DSA-65)
+make server CN=app.example.test SAN_DNS=app.example.test,api.example.test
+make user CN=user@example.test
+make code CN="Signing Key"
+make email CN=user@example.test SMIME_MODE=sign
+make archive CN="Document Seal" ARCHIVE_MODE=seal DAYS=3600
+make archive CN="Timestamp Signer" ARCHIVE_MODE=timestamp DAYS=3600
+
+# Classical algorithms for backward compatibility
+make server CN=legacy.example.test KEY_ALG=EC KEY_CURVE=secp384r1
 make email CN=encrypt@example.test SMIME_MODE=encrypt KEY_ALG=RSA
-make archive CN="Document Seal" ARCHIVE_MODE=seal KEY_ALG=EC DAYS=3600
-make archive CN="Timestamp Signer" ARCHIVE_MODE=timestamp KEY_ALG=EC DAYS=3600
 ```
 
 Server/client defaults follow the actual key, including reused keys. Encryption

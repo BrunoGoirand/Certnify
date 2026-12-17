@@ -27,7 +27,7 @@ source explicite est inclus. Voir le [guide de versionnement et de préparation 
 
 ## Fonctionnalités et périmètre
 
-- Clés RSA, EC sur courbes nommées, Ed25519 et Ed448 ; profils adaptés à la clé réelle.
+- Quantum-Safe par défaut : signatures NIST FIPS 204 ML-DSA-65, avec prise en charge de ML-DSA-44/87, SLH-DSA, ML-KEM, ainsi que des clés classiques RSA, EC et EdDSA ; profils adaptés à la clé réelle.
 - SAN DNS, IP, email et URI, avec validation explicite et valeurs par défaut définies.
 - Intermédiaires `web`, `auth`, `code`, `smime` et `archive`, et autorités personnalisées.
 - Sélection exacte par CN, protection contre les doublons actifs et conservation des générations d’émetteur.
@@ -109,8 +109,8 @@ Les raccourcis sont `int-web`, `int-auth`, `int-code`, `int-smime` et `int-archi
 
 | Cible | Autorité par défaut | Durée en jours | Profil par défaut |
 | --- | --- | ---: | --- |
-| `server` | `intm-web-ca` | 397 | RSA : `server_cert` ; EC/EdDSA : `server_ec` |
-| `user` | `intm-auth-ca` | 825 | RSA : `client_cert` ; EC/EdDSA : `client_ec` |
+| `server` | `intm-web-ca` | 397 | PQC/EC/EdDSA : `server_ec` ; RSA : `server_cert` |
+| `user` | `intm-auth-ca` | 825 | PQC/EC/EdDSA : `client_ec` ; RSA : `client_cert` |
 | `dev`, `code` | `intm-code-ca` | 730 | `code_sign` |
 | `email` | `intm-smime-ca` | 730 | `smime` (signature et chiffrement combinés) |
 | `doc`, `archive` | `intm-archive-ca` | 3600 | `archive` |
