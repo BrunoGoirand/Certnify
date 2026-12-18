@@ -40,7 +40,9 @@ The batch as a whole is not atomic. Supported DRY_RUN planning is an unlocked,
 read-only advisory view, as defined in chapter 06.
 
 `LOCK_TIMEOUT` is an integer number of seconds (default 30). Normal exit and
-handled INT/TERM release the lock. Locks left by a crash are never stolen based
+handled INT/TERM release the lock. If the owner `pid` cannot be written to a lock
+the command has just created, it removes that lock and fails before any mutation.
+Locks left by a crash are never stolen based
 on PID existence or age. On timeout, inspect the lock's `pid` and establish that
 no operation still owns it before manual removal. There is no distributed-lock
 or hostile external-writer guarantee. Publication hooks execute while locked;

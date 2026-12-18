@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Authority isolation, generations, and transaction regressions."""
 import os
+import shutil
 import subprocess
 import tempfile
 import time
@@ -209,6 +210,46 @@ class ShellContext(unittest.TestCase):
         return subprocess.run(['/bin/bash', '-c', body], cwd=work or self.work,
                               env=dict(self.env, **env), capture_output=True,
                               text=True, timeout=30)
+
+    def test_failed_owner_write_releases_only_the_new_lock(self):
+        # An unwritable lock directory stands in for a quota that still admits
+        # mkdir but rejects the pid file.
+        shims = self.base / 'shims'
+        shims.mkdir()
+        shim = shims / 'mkdir'
+        shim.write_text('#!/bin/bash\nif [[ "$1" == */root-ca.lock ]]; then exec /bin/mkdir -m 500 "$1"; fi\n'
+                        'exec /bin/mkdir "$@"\n')
+        shim.chmod(0o700)
+        path = str(shims) + os.pathsep + self.env['PATH']
+        body = 'source bin/pki-env.sh; pki_begin; echo ENTERED'
+        result = self.shell('set -euo pipefail; ' + body, PATH=path, LOCK_TIMEOUT='0')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertNotIn('ENTERED', result.stdout)
+        self.assertIn('Cannot record lock owner', result.stderr)
+        lock = self.work / '.locks/root-ca.lock'
+        self.assertFalse(lock.exists())
+        result = self.shell('set -euo pipefail; ' + body, LOCK_TIMEOUT='0')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        # A lock owned by somebody else is still never removed.
+        lock.mkdir()
+        (lock / 'pid').write_text('999999999\n')
+        result = self.shell('set -euo pipefail; ' + body, PATH=path, LOCK_TIMEOUT='0')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual((lock / 'pid').read_text(), '999999999\n')
+
+    def test_backend_path_with_spaces(self):
+        tools = self.base / 'PKI Tools'
+        tools.mkdir()
+        backend = tools / 'openssl'
+        backend.symlink_to(shutil.which(self.env.get('OPENSSL', 'openssl')))
+        for target in (['root', 'CN=Spaced Root'], ['int-web', 'CN=Spaced Web'],
+                       ['server', 'CN=spaced.example']):
+            result = subprocess.run(['make', *target, 'KEY_ALG=EC'], cwd=self.work,
+                                    env=dict(self.env, OPENSSL=str(backend)),
+                                    capture_output=True, text=True, timeout=60)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        for meta in ('root/ca.meta', 'intm-web-ca/ca.meta'):
+            self.assertIn('OPENSSL_VERSION=OpenSSL ', (self.work / meta).read_text())
 
     def test_bootstrap_does_not_trust_function_presence_or_inherited_state(self):
         before = snapshot(self.work)

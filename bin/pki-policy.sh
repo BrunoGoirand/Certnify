@@ -115,10 +115,29 @@ check_key_generation_policy() {
         *) die "Unsupported SLH-DSA variant: $alg" ;;
       esac
       ;;
-    ML-KEM-512|ML-KEM-768|ML-KEM-1024) ;;
+    ML-KEM-*) die "$alg is a key encapsulation mechanism and cannot sign certificates or requests" ;;
     *) die "Unsupported KEY_ALG: $alg" ;;
   esac
 }
+
+# Policy admits algorithm names; an admitted backend may still lack the matching
+# provider. Prove key creation and request signing on a disposable key before the
+# caller changes authority state. Classical families exist in every admitted
+# backend and are skipped: probing them would only add a slow RSA generation.
+# Call only when a new key will really be generated, never for a reused key.
+check_signing_capability() (
+  set -e
+  alg="$1"
+  case "$alg" in ML-DSA-*|SLH-DSA-*) ;; *) exit 0 ;; esac
+  stage="$(mktemp -d)"
+  trap 'rm -rf "$stage"' EXIT
+  printf '[req]\ndistinguished_name = dn\n[dn]\n' > "$stage/req.cnf"
+  if ! "$OPENSSL" genpkey -algorithm "$alg" -out "$stage/key.pem" >/dev/null 2>&1 \
+    || ! "$OPENSSL" req -new -sha256 -config "$stage/req.cnf" -subj /CN=capability-preflight \
+      -key "$stage/key.pem" -out "$stage/request.pem" >/dev/null 2>&1; then
+    die "$OPENSSL cannot generate and sign with $alg; no key or certificate was changed. Use a backend providing it or select another KEY_ALG"
+  fi
+)
 
 assert_private_key_policy() {
   inspect_private_key_metadata "$1"

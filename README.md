@@ -29,7 +29,7 @@ manifest is packaged. See the [versioning contract and manual release procedure]
 ## Capabilities and scope
 
 - **Quantum-Safe by default**: Native NIST FIPS 204 ML-DSA-65 signatures for Root CA, Intermediates, and Leaves.
-- **Full PQC & Classical suite**: ML-DSA-44/65/87, NIST FIPS 205 SLH-DSA (hash-based signatures), NIST FIPS 203 ML-KEM, alongside classical RSA, EC (P-256/384/521), and EdDSA (Ed25519/Ed448) keys; profiles selected against the actual key.
+- **Full PQC & Classical suite**: ML-DSA-44/65/87, NIST FIPS 205 SLH-DSA (hash-based signatures), alongside classical RSA, EC (P-256/384/521), and EdDSA (Ed25519/Ed448) keys; profiles selected against the actual key.
 - DNS, IP, email and URI SANs, with explicit validation and deterministic defaults.
 - Intermediate kinds `web`, `auth`, `code`, `smime` and `archive`, plus custom authorities.
 - Exact CN selection, duplicate-active-CN protection and retained issuer generations.

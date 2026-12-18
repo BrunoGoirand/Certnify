@@ -70,7 +70,13 @@ acquire_lock() {
     waited=$((waited + 1))
   done
 
-  printf '%s\n' "$$" > "${lock_dir}/pid"
+  # The lock is not registered yet, so no exit trap would release it. Only this
+  # invocation can have created the directory: undo it when the owner is unwritable.
+  if ! printf '%s\n' "$$" > "${lock_dir}/pid"; then
+    rm -f "${lock_dir}/pid"
+    rmdir "$lock_dir" || warn "Cannot remove the unowned lock: $lock_dir"
+    die "Cannot record lock owner in $lock_dir; check free space, quota and permissions"
+  fi
   __CERTNIFY_LOCK_DIRS+=("$lock_dir")
 }
 
@@ -516,15 +522,12 @@ gen_private_key() {
       _run "$OPENSSL" genpkey -algorithm "$ed_alg" -out "$out"
       ;;
 
-    ml-dsa-44|ml-dsa-65|ml-dsa-87|mldsa44|mldsa65|mldsa87|slh-dsa-*|ml-kem-*|mlkem*)
+    ml-dsa-44|ml-dsa-65|ml-dsa-87|mldsa44|mldsa65|mldsa87|slh-dsa-*)
       local pqc_alg
       case "$alg" in
         mldsa44) pqc_alg="ML-DSA-44" ;;
         mldsa65) pqc_alg="ML-DSA-65" ;;
         mldsa87) pqc_alg="ML-DSA-87" ;;
-        mlkem512) pqc_alg="ML-KEM-512" ;;
-        mlkem768) pqc_alg="ML-KEM-768" ;;
-        mlkem1024) pqc_alg="ML-KEM-1024" ;;
         *) pqc_alg="$(printf '%s' "$alg" | tr '[:lower:]' '[:upper:]')" ;;
       esac
       info "Generating private key ${pqc_alg} via genpkey…"

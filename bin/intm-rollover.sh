@@ -21,6 +21,8 @@ if [[ -e "$BASE_DIR" ]]; then
   check_config "$BASE_DIR"
   [[ "$(authority_issuance_kind "$BASE_DIR")" == "$KIND" ]] \
     || die "Rollover cannot change issuance category: $BASE_DIR"
+  # The replacement key is generated only after the move: check it can be.
+  check_signing_capability "$KEY_ALG"
   archive_generation "$BASE_DIR"
   backfill_bindings "$BASE_DIR"
   tag="$(date +%Y%m%d%H%M%S)"; LEGACY_DIR="${BASE_DIR}-legacy-$tag"; n=0

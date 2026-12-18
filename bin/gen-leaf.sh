@@ -284,6 +284,7 @@ fi
 select_leaf_policy "$effective_alg"
 issuance_category_preflight
 claim_leaf_name check
+if [[ ! -s "$KEY_PATH" || "$FORCE_NEW_KEY" != 0 ]]; then check_signing_capability "$KEY_ALG"; fi
 
 # ---- Build a transient req config with DN and SAN ----
 REQ_CNF_TMP="$(mktemp)"

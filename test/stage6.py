@@ -158,6 +158,61 @@ class Recovery(unittest.TestCase):
         self.assertTrue(list(self.work.glob('intm-web-ca-pre-rollback-*')))
         self.make('server', 'CN=blocked.example', success=False)
 
+    def test_rollover_stops_when_index_reader_is_interrupted(self):
+        self.make('server', 'CN=first.example')
+        self.make('server', 'CN=second.example')
+        shims = self.work / 'shims'
+        shims.mkdir()
+        real = shlex.quote(shutil.which('awk'))
+        shim = shims / 'awk'
+        # Emit one complete serial, then fail: a plausible but truncated history.
+        shim.write_text('#!/bin/bash\nif [[ "$*" == *\'$1~/^[VRE]$/{print $4}\'* ]]; then\n  ' + real +
+                        ' "$@" | head -n 1\n  exit 71\nfi\nexec ' + real + ' "$@"\n')
+        shim.chmod(0o700)
+        path = str(shims) + os.pathsep + self.env['PATH']
+        before = snapshot(self.work)
+        for args in (('rollover-web', 'INT_CN=New Web'), ('int-web', 'CN=Recovery Web', 'ROTATE_KEY=1')):
+            with self.subTest(args=args):
+                result = self.make(*args, success=False, PATH=path)
+                self.assertIn('Cannot read certificate history', result.stderr)
+                self.assertEqual(before, snapshot(self.work))
+        self.make('rollover-web', 'INT_CN=New Web')
+
+    def test_missing_signing_capability_is_detected_before_mutation(self):
+        self.make('server', 'CN=capable.example')
+        # One provider cannot create the key, the other creates but cannot sign.
+        # A real EC key keeps this independent of the backend's own PQC support.
+        fake = 'for a in "$@"; do [[ "$a" != ML-DSA-65 ]] || pqc=1; done\n'
+        no_key = fake + 'if [[ "$1" == genpkey && "${pqc:-}" == 1 ]]; then exit 76; fi'
+        no_sign = fake + ('if [[ "$1" == genpkey && "${pqc:-}" == 1 ]]; then\n'
+                          '  while [[ "$1" != -out ]]; do shift; done\n  exec ' + shlex.quote(self.backend) +
+                          ' genpkey -algorithm EC -pkeyopt ec_paramgen_curve:prime256v1 -out "$2"\nfi\n'
+                          'if [[ "$1" == req && " $* " != *" -x509 "* ]]; then exit 77; fi')
+        fresh = Path(self.temp.name) / 'fresh'
+        copy_sources(SOURCE, fresh)
+        for empty in ('.locks', '.recovery'):  # Created empty by any admitted command.
+            (fresh / empty).mkdir(mode=0o700)
+        for name, body in (('no-key', no_key), ('no-sign', no_sign)):
+            backend = self.wrapper(body)
+            moved = Path(self.temp.name) / name
+            os.replace(backend, moved)
+            for work, args in [(fresh, ('root', 'CN=New Root')), (self.work, ('int-auth', 'CN=New Auth')),
+                               (self.work, ('int-web', 'CN=Recovery Web', 'ROTATE_KEY=1')),
+                               (self.work, ('rollover-web', 'INT_CN=New Web')),
+                               (self.work, ('server', 'CN=new.example'))]:
+                with self.subTest(backend=name, args=args):
+                    before = snapshot(work)
+                    # KEY_ALG is deliberately omitted: this is the default path.
+                    result = subprocess.run(['make', *args], cwd=work, env=dict(self.env, OPENSSL=str(moved)),
+                                            capture_output=True, text=True, timeout=60)
+                    self.assertNotEqual(result.returncode, 0, result.stdout)
+                    self.assertIn('ML-DSA-65', result.stderr)
+                    self.assertIn('no key or certificate was changed', result.stderr)
+                    self.assertEqual(before, snapshot(work))
+        # Reusing an existing classical key needs no post-quantum capability.
+        self.run_cmd(['make', 'int-web', 'CN=Recovery Web', 'FORCE_REUSE_KEY=1'],
+                     OPENSSL=str(Path(self.temp.name) / 'no-key'))
+
     def test_rollover_handoff_keeps_one_owner_and_generator_cleanup(self):
         rollover = self.work / 'bin/intm-rollover.sh'
         handoff = 'source "$CERTNIFY_SOURCE_DIR/bin/gen-intm.sh"'

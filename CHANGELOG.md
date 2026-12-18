@@ -20,6 +20,14 @@ validation scope. Toolkit versions are independent of OpenSSL and PKI data forma
 
 - Stage-6 rollover handoff probe and S/MIME smoke commands, which had not followed
   the source-directory change and the ML-DSA-65 default.
+- Rollover, root, intermediate and leaf issuance now check that the backend can
+  generate and sign with a requested ML-DSA or SLH-DSA key before changing
+  authority state. Previously a missing provider could leave no active authority.
+- `KEY_ALG=ML-KEM-*` is rejected explicitly: it cannot sign, so no issuance using
+  it could ever complete.
+- An interrupted certificate-history read now stops rollover, rollback and
+  intermediate renewal instead of passing for the end of the index.
+- A failed lock-owner write no longer leaves an orphan workspace lock.
 
 ## 1.0.0 — Initial versioning baseline
 

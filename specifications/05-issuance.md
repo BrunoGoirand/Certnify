@@ -64,7 +64,8 @@ request does not repair an existing incompatible root.
    root and local index/counter histories before rekeying. Inspect any canonical
    certificate, its root signature and root-index revocation status.
 2. Archive the current matching issuer pair and backfill unambiguous leaf bindings.
-   Missing or ambiguous certificate history fails before replacement.
+   Missing or ambiguous certificate history, or an index reader failure, fails
+   before replacement.
 3. Compare normalized requested algorithm/size/curve/EdDSA variant with the actual
    key. REKEY_ON_ALG_CHANGE and REKEY_ON_REVOKE default to 1. ROTATE_KEY=1 forces
    rekey; INTM_REVOKED=1 supplies an explicit revocation signal. FORCE_REUSE_KEY=1

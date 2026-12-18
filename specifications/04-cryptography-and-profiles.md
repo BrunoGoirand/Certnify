@@ -8,7 +8,11 @@ letters), 3.x and 4.1.x, and rejects LibreSSL and other release families. See th
 and [support evidence](09-compatibility-and-limitations.md#openssl-support-and-evidence).
 Admission is not a claim about vendor support lifetimes.
 
-By default, Certnify delivers a **Quantum-Safe** PKI using NIST FIPS 204 **ML-DSA-65** (Module-Lattice Digital Signature Algorithm). Additional supported Post-Quantum Cryptography (PQC) algorithms include ML-DSA-44, ML-DSA-87, stateless hash-based signatures NIST FIPS 205 **SLH-DSA** (SHA2/SHAKE variants), and key encapsulation NIST FIPS 203 **ML-KEM** (ML-KEM-512, ML-KEM-768, ML-KEM-1024).
+By default, Certnify delivers a **Quantum-Safe** PKI using NIST FIPS 204 **ML-DSA-65** (Module-Lattice Digital Signature Algorithm). Additional supported Post-Quantum Cryptography (PQC) algorithms include ML-DSA-44, ML-DSA-87 and stateless hash-based signatures NIST FIPS 205 **SLH-DSA** (SHA2/SHAKE variants).
+
+NIST FIPS 203 **ML-KEM** is a key encapsulation mechanism: it cannot sign a certificate or the CSR every issuance path requires. `KEY_ALG=ML-KEM-*` is therefore rejected for roots, intermediates and leaves before any authority artifact changes.
+
+Backend admission does not imply post-quantum support. Before generating a new ML-DSA or SLH-DSA key, root, intermediate, rollover and leaf issuance create a disposable key and sign a disposable CSR with the selected backend. Failure stops the command before a key, a certificate, a recovery journal or an authority move. Reused keys are not probed, and classical families are not probed because every admitted backend provides them.
 
 For backward compatibility with classical systems, RSA (default 4096 bits, minimum 2048 bits), EC (prime256v1, secp384r1, secp521r1), and EdDSA (Ed25519, Ed448) remain fully supported when explicitly requested via `KEY_ALG`. Issuance and ordinary chain verification explicitly use OpenSSL authentication level 2. No passphrase is requested and no key encryption is configured.
 
