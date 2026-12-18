@@ -20,6 +20,7 @@ validation scope. Toolkit versions are independent of OpenSSL and PKI data forma
 
 - Stage-6 rollover handoff probe and S/MIME smoke commands, which had not followed
   the source-directory change and the ML-DSA-65 default.
+- Source archives now include the logo displayed by both READMEs.
 
 ## 1.0.0 — Initial versioning baseline
 
