@@ -46,6 +46,9 @@ audit/
 # Named operational PKI workspaces
 /certnify-*/
 
+# Python bytecode
+__pycache__/
+
 # IA
 AGENTS.md
 .bob/
