@@ -1,4 +1,4 @@
-<a href="https://certnify.org/"><img alt="Certnify logo" src="image/Certnify.png" width="400"></a>
+<a href="https://certnify.org/"><img alt="Certnify logo" src="image/Certnify-QSR.png" width="400"></a>
 
 # Certnify — Quantum-Safe Private PKI Toolkit
 
