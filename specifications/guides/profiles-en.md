@@ -21,7 +21,8 @@ make email CN=encrypt@example.test SMIME_MODE=encrypt KEY_ALG=RSA
 ```
 
 Server/client defaults follow the actual key, including reused keys. Encryption
-and legacy combined S/MIME require RSA. `code`/`dev` and `archive`/`doc` are aliases.
+and legacy combined S/MIME require RSA: `make email` needs `KEY_ALG=RSA` or
+`SMIME_MODE=sign`, since the default is ML-DSA-65. `code`/`dev` and `archive`/`doc` are aliases.
 PROFILE selects an explicit installed section; EXT_SECTION takes precedence.
 Incompatible key/profile combinations fail rather than silently changing usage.
 An explicit SAN or SAN_* list suppresses the default CN SAN. Quote shell arguments;

@@ -64,7 +64,9 @@ Requested profiles must describe a leaf (CA:false without CA signing usage).
 keyEncipherment/dataEncipherment require RSA in the supported key set; RSA cannot
 perform keyAgreement, and EdDSA/ML-DSA/SLH-DSA cannot perform encryption or key agreement.
 Therefore smime_encrypt and the legacy combined smime profile reject EC/EdDSA/ML-DSA/SLH-DSA
-keys; use a signing profile for a signing-only key. A reused EC key remains EC
+keys; use a signing profile for a signing-only key. In particular `make email` with
+neither KEY_ALG nor SMIME_MODE combines the ML-DSA-65 default with the smime profile:
+it is refused before mutation, naming KEY_ALG=RSA and SMIME_MODE=sign. A reused EC key remains EC
 when KEY_ALG=RSA is requested without forcing a new key. The profile is selected
 accordingly; an explicitly incompatible profile fails before signing.
 

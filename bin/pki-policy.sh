@@ -268,7 +268,11 @@ select_leaf_policy() {
   case "$algorithm:$usage" in
     RSA:*) [[ "$usage" != *keyAgreement* ]] || die "RSA cannot perform keyAgreement" ;;
     *:*)
-      [[ "$usage" != *keyEncipherment* && "$usage" != *dataEncipherment* ]] || die "Profile $EXT_SECTION requires an RSA encryption key (effective key: $algorithm)"
+      if [[ "$usage" == *keyEncipherment* || "$usage" == *dataEncipherment* ]]; then
+        local advice='select KEY_ALG=RSA'
+        [[ "$EXT_SECTION" != smime ]] || advice='select KEY_ALG=RSA for combined signing and encryption, or SMIME_MODE=sign for signing only'
+        die "Profile $EXT_SECTION requires an RSA encryption key (effective key: $algorithm); $advice"
+      fi
       if [[ "$algorithm" == ED25519 || "$algorithm" == ED448 || "$algorithm" == ML-DSA-* || "$algorithm" == SLH-DSA-* ]]; then
         [[ "$usage" != *keyAgreement* ]] || die "$algorithm keys cannot perform keyAgreement"
       fi ;;

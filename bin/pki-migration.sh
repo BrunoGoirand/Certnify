@@ -64,8 +64,14 @@ migration_load() {
   public_text="$("$OPENSSL" x509 -in "$MIGRATION_CERT" -pubkey -noout | "$OPENSSL" pkey -pubin -text -noout)"
   KEY_SIZE=4096; KEY_CURVE=prime256v1; KEY_EDDSA=Ed25519
   public_algorithm="$("$OPENSSL" x509 -in "$MIGRATION_CERT" -noout -text | awk '/Public Key Algorithm:/ {print $NF}')"
+  # Post-quantum names carry the whole parameter set; only their case differs
+  # between the retained record and the backend (SLH-DSA-SHA2-128F / -128f).
+  case "$algorithm" in
+    ML-DSA-*|SLH-DSA-*) public_algorithm="$(printf '%s' "$public_algorithm" | tr '[:lower:]' '[:upper:]')" ;;
+  esac
   case "$algorithm:$public_algorithm" in
     RSA:rsaEncryption|EC:id-ecPublicKey|ED25519:ED25519|ED448:ED448) ;;
+    ML-DSA-*:"$algorithm"|SLH-DSA-*:"$algorithm") ;;
     *) die "Unsupported or mismatched source public key algorithm: $public_algorithm" ;;
   esac
   case "$algorithm" in
@@ -78,6 +84,7 @@ migration_load() {
     ED25519|ED448)
       [[ "$public_text" == *"$algorithm"* ]] || die "Source key/profile algorithm mismatch"
       [[ "$algorithm" != ED448 ]] || KEY_EDDSA=Ed448 ;;
+    ML-DSA-*|SLH-DSA-*) ;;  # The algorithm name is the complete key specification.
     *) die "Unsupported original key algorithm: $algorithm" ;;
   esac
   KEY_ALG="$algorithm"

@@ -62,7 +62,7 @@
 #  SAN_URI="https://example.com,urn:uuid:1234..."
 #
 #  ── Key Generation ────────────────────────────────────────────
-#  KEY_ALG="RSA|EC|EDDSA"        # Algorithm (default: RSA)
+#  KEY_ALG="ML-DSA-65|ML-DSA-44|ML-DSA-87|SLH-DSA-*|RSA|EC|EDDSA"   # Algorithm (default: ML-DSA-65)
 #  KEY_SIZE="2048|4096"          # RSA key size (default: 4096)
 #  KEY_CURVE="prime256v1|secp384r1"   # EC curve (default: prime256v1)
 #  KEY_EDDSA="Ed25519|Ed448"     # For EdDSA (default: Ed25519)

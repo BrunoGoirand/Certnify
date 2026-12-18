@@ -19,7 +19,7 @@ import threading
 import time
 
 from workspace import copy_sources, snapshot
-from backend_support import supports_preserving_migration
+from backend_support import supports_preserving_migration, supports_signing
 
 SOURCE = Path(__file__).resolve().parent.parent
 COMMON = (
@@ -31,6 +31,14 @@ COMMON = (
     ('stage12.py', 'IssuanceCategories.test_compiled_custom_profiles_missing_multiple_and_oid_alias_ekus'),
 )
 MIGRATION = ('stage9.py', 'Migration.test_complete_subject_sans_curve_fresh_key_dry_run_and_retry')
+# Admission does not promise post-quantum support: each entry is selected from an
+# observed capability and reported apart from the classical contracts above.
+CAPABILITIES = (
+    ('default', 'ML-DSA-65', ('stage5.py', 'Policy.test_default_algorithm_path')),
+    ('optional', 'ML-DSA-44', ('stage5.py', 'Policy.test_optional_ml_dsa_44')),
+    ('optional', 'ML-DSA-87', ('stage5.py', 'Policy.test_optional_ml_dsa_87')),
+    ('optional', 'SLH-DSA-SHA2-128F', ('stage5.py', 'Policy.test_optional_slh_dsa')),
+)
 OUTPUT_LOCK = threading.Lock()
 
 
@@ -72,13 +80,23 @@ def check_backend(candidate):
             failures += int(not passed)
     if not accepted or failures:
         return failures
-    selection = list(COMMON)
+    selection = [('classical', test) for test in COMMON]
     if supports_preserving_migration(version):
-        selection.append(MIGRATION)
+        selection.append(('classical', MIGRATION))
     else:
         emit(dict(type='not_applicable', backend=backend, test=list(MIGRATION),
                   reason='Preserving migration requires an admitted OpenSSL 3.x or 4.1.x backend; not qualification evidence'))
-    for script, method in selection:
+    for group, algorithm, test in CAPABILITIES:
+        available = supports_signing(backend, algorithm, env)
+        emit(dict(type='capability', backend=backend, group=group, algorithm=algorithm, available=available))
+        if available:
+            selection.append((group, test))
+        else:
+            emit(dict(type='not_applicable', backend=backend, group=group, test=list(test),
+                      reason='Backend cannot generate and sign with ' + algorithm + (
+                          '; commands omitting KEY_ALG fail, select a classical algorithm explicitly'
+                          if group == 'default' else '') + '; not qualification evidence'))
+    for group, (script, method) in selection:
         started = time.monotonic()
         # Own the temporary tree and process group so a timeout cannot leave
         # fixture children writing after cleanup of their private test data.
@@ -94,7 +112,7 @@ def check_backend(candidate):
                     os.killpg(process.pid, signal.SIGKILL)
                     process.communicate()
                     passed, status = False, 'timeout'
-        emit(dict(type='test', backend=backend, test=[script, method], passed=passed,
+        emit(dict(type='test', backend=backend, group=group, test=[script, method], passed=passed,
                   returncode=status, seconds=round(time.monotonic() - started, 3)))
         failures += int(not passed)
     return failures

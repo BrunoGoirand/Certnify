@@ -78,10 +78,7 @@ class Policy(unittest.TestCase):
     def test_effective_key_metadata_matrix(self):
         for alg, option, expected in [('RSA', 'KEY_SIZE=2048', 'RSA'), ('EC', 'KEY_CURVE=prime256v1', 'EC'),
                                       ('EC', 'KEY_CURVE=secp384r1', 'EC'), ('EC', 'KEY_CURVE=secp521r1', 'EC'),
-                                      ('Ed25519', 'KEY_SIZE=2048', 'ED25519'), ('Ed448', 'KEY_SIZE=2048', 'ED448'),
-                                      ('ML-DSA-44', 'KEY_SIZE=2048', 'ML-DSA-44'),
-                                      ('ML-DSA-65', 'KEY_SIZE=2048', 'ML-DSA-65'),
-                                      ('ML-DSA-87', 'KEY_SIZE=2048', 'ML-DSA-87')]:
+                                      ('Ed25519', 'KEY_SIZE=2048', 'ED25519'), ('Ed448', 'KEY_SIZE=2048', 'ED448')]:
             script = 'source bin/pki-env.sh; gen_private_key "$KEY_ALG" "${KEY_SIZE:-2048}" "${KEY_CURVE:-prime256v1}" probe.key.pem >/dev/null; inspect_private_key_metadata probe.key.pem; printf "%s|%s|%s|%s" "$DETECTED_KEY_ALG" "$DETECTED_KEY_SIZE" "$DETECTED_KEY_CURVE" "$DETECTED_KEY_EDDSA"'
             key, value = option.split('=', 1)
             r = self.run_cmd(['bash', '-c', script], KEY_ALG=alg, **{key: value})
@@ -169,12 +166,51 @@ class Policy(unittest.TestCase):
             self.make('server', 'CN=' + alg.lower() + '.example', 'KEY_ALG=' + alg)
             self.assertNotIn('Key Encipherment', self.cert('intm-web-ca/certs/' + alg.lower() + '.example.cert.pem'))
 
-    def test_pqc_leaf_profiles(self):
-        for alg in ['ML-DSA-65', 'ML-DSA-44']:
-            self.make('server', 'CN=' + alg.lower() + '.example', 'KEY_ALG=' + alg)
-            cert_text = self.cert('intm-web-ca/certs/' + alg.lower() + '.example.cert.pem')
-            self.assertIn('Digital Signature', cert_text)
-            self.assertNotIn('Key Encipherment', cert_text)
+    def check_pqc(self, algorithm):
+        # One method per capability: the backend matrix selects them separately.
+        name = algorithm.lower() + '.example'
+        self.make('int-auth', 'CN=PQC Auth', 'KEY_ALG=' + algorithm)
+        self.assertIn('ALG=' + algorithm + '\n', (self.work / 'intm-auth-ca/ca.meta').read_text())
+        self.make('user', 'CN=' + name, 'KEY_ALG=' + algorithm)
+        text = self.cert('intm-auth-ca/certs/' + name + '.cert.pem')
+        self.assertRegex(text, '(?i)Public Key Algorithm: ' + algorithm)
+        self.assertRegex(text, '(?i)Signature Algorithm: ' + algorithm)
+        self.assertIn('Digital Signature', text)
+        self.assertNotIn('Key Encipherment', text)
+        self.assertIn('ALG=' + algorithm + '\n', (self.work / 'intm-auth-ca/issuers/1000.policy').read_text())
+
+    def test_optional_ml_dsa_44(self):
+        self.check_pqc('ML-DSA-44')
+
+    def test_optional_ml_dsa_87(self):
+        self.check_pqc('ML-DSA-87')
+
+    def test_optional_slh_dsa(self):
+        self.check_pqc('SLH-DSA-SHA2-128F')
+
+    def test_default_algorithm_path(self):
+        # KEY_ALG is omitted everywhere, including through direct scripts.
+        self.work = Path(self.temp.name) / 'default'
+        copy_sources(SOURCE, self.work)
+        self.run_cmd(['make', 'root', 'CN=Default Root'])
+        self.run_cmd(['make', 'int-web', 'CN=Default Web'])
+        self.run_cmd(['make', 'server', 'CN=default.example'])
+        self.run_cmd(['bash', 'bin/gen-server.sh'], CN='direct.example')
+        for meta in ('root/ca.meta', 'intm-web-ca/ca.meta'):
+            self.assertIn('ALG=ML-DSA-65\n', (self.work / meta).read_text())
+        for name in ('default', 'direct'):
+            self.assertIn('Public Key Algorithm: ML-DSA-65', self.cert('intm-web-ca/certs/' + name + '.example.cert.pem'))
+
+    def test_minimal_email_refusal_explains_choices_without_mutation(self):
+        self.make('int-smime', 'CN=Policy Mail')
+        before = snapshot(self.work)
+        result = self.run_cmd(['make', 'email', 'CN=alice@example.test'], False)
+        self.assertIn('KEY_ALG=RSA', result.stderr)
+        self.assertIn('SMIME_MODE=sign', result.stderr)
+        result = self.run_cmd(['make', 'email', 'CN=alice@example.test', 'SMIME_MODE=encrypt'], False)
+        self.assertIn('KEY_ALG=RSA', result.stderr)
+        self.assertNotIn('SMIME_MODE=sign', result.stderr)
+        self.assertEqual(before, snapshot(self.work))
 
     def test_ml_kem_is_rejected_for_signing_keys_without_mutation(self):
         fresh = Path(self.temp.name) / 'fresh'

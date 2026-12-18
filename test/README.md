@@ -85,8 +85,8 @@ opt-in backend matrix, transition or benchmark tools, and does not cover Linux.
 
 ## OpenSSL backend matrix
 
-Admitted OpenSSL 3.x and 4.1.x backends run seven methods, including preserving
-migration. The benchmark uses the same feature selector after checking runtime
+Admitted OpenSSL 3.x and 4.1.x backends run seven classical methods, including
+preserving migration, plus the post-quantum groups their capabilities allow. The benchmark uses the same feature selector after checking runtime
 admission in a manifest-only disposable source package. See the
 [admission contract](../specifications/09-compatibility-and-limitations.md#openssl-backend-admission).
 
@@ -111,7 +111,7 @@ admission outcomes and per-method results. Rejected backends must fail both Make
 and direct root generation without changing fixture state. Accepted backends must
 bootstrap without mutation before the behavioral checks begin.
 
-The common selection is six methods:
+Every record carries a group. The common `classical` selection is six methods:
 
 | Method | Backend-dependent contract |
 | --- | --- |
@@ -128,6 +128,20 @@ Preserving migration is explicitly not applicable on 1.1.1; that entry is not
 counted as a passed test. The portable CRL case corrupts DER signature bytes and
 supplies reference times to the shared validator, avoiding newer test-only CRL
 generation flags that could confuse harness compatibility with product behavior.
+
+Post-quantum support is observed, not inferred from the version: the runner generates
+a disposable key and CSR for each algorithm and emits a `capability` record.
+
+| Group | Algorithm | `stage5.py` method |
+| --- | --- | --- |
+| `default` | ML-DSA-65 | `Policy.test_default_algorithm_path` |
+| `optional` | ML-DSA-44 | `Policy.test_optional_ml_dsa_44` |
+| `optional` | ML-DSA-87 | `Policy.test_optional_ml_dsa_87` |
+| `optional` | SLH-DSA-SHA2-128F | `Policy.test_optional_slh_dsa` |
+
+A missing capability yields `not_applicable`, neither a pass nor a failure. Without
+ML-DSA-65 the classical results stand, but commands omitting `KEY_ALG` fail there.
+Stages 5 and 9 as a whole require a backend providing all four algorithms.
 
 Every method uses manifest-only disposable fixtures and a stripped environment.
 Workers may run different backends concurrently; methods for a given backend run

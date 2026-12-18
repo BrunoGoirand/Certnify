@@ -86,6 +86,40 @@ class Migration(unittest.TestCase):
         self.assertIn('Public-Key: (2048 bit)', self.cert(old / 'newcerts/1000.pem', '-text'))
         self.assertIn('ED25519', self.cert(old / 'newcerts/1001.pem', '-text'))
 
+    def test_mixed_batch_preserves_classical_and_post_quantum_algorithms(self):
+        names = ['RSA', 'EC', 'Ed25519', 'ML-DSA-65', 'ML-DSA-44', 'SLH-DSA-SHA2-128F']
+        for name in names:
+            self.run_cmd(['make', 'server', 'CN=' + name.lower() + '.example', 'KEY_ALG=' + name, 'KEY_SIZE=2048'])
+        fields = ('-ext', 'keyUsage,extendedKeyUsage,subjectAltName')
+        serials = ['%04X' % (0x1000 + i) for i in range(len(names))]
+        paths = [self.ca / ('newcerts/' + serial + '.pem') for serial in serials]
+        def algorithm(path):
+            return next(line.split(':')[1].strip() for line in self.cert(path, '-text').splitlines()
+                        if 'Public Key Algorithm:' in line)
+        old = [(algorithm(p), self.cert(p, *fields), self.cert(p, '-pubkey')) for p in paths]
+        self.rollover()
+        before = snapshot(self.work)
+        # A backend without ML-DSA-65 must fail before the classical rows are issued.
+        backend = self.work.parent / 'backend'
+        backend.write_text('#!/bin/bash\nif [[ "$1" == genpkey && " $* " == *" ML-DSA-65 "* ]]; then exit 76; fi\n'
+                           'exec ' + shlex.quote(self.backend) + ' "$@"\n')
+        backend.chmod(0o700)
+        result = self.run_cmd(['make', 'reissue-leafs-web'], False, OPENSSL=str(backend))
+        self.assertIn('cannot generate and sign with ML-DSA-65', result.stderr)
+        self.assertEqual(before, snapshot(self.work))
+        result = self.run_cmd(['make', 'reissue-leafs-web', 'DRY_RUN=1'])
+        self.assertEqual(result.stdout.count('status=planned'), len(names))
+        self.assertEqual(before, snapshot(self.work))
+        self.run_cmd(['make', 'reissue-leafs-web'])
+        # Reissuance order is the inventory's, so compare by subject.
+        new = {self.cert(p, '-subject'): p for p in (self.ca / 'newcerts').glob('*.pem')}
+        self.assertEqual(len(new), len(names))
+        for serial, (alg, extensions, public) in zip(serials, old):
+            path = new[self.cert(self.legacy / ('newcerts/' + serial + '.pem'), '-subject')]
+            self.assertEqual(algorithm(path), alg)
+            self.assertEqual(self.cert(path, *fields), extensions)
+            self.assertNotEqual(self.cert(path, '-pubkey'), public)
+
     def test_missing_metadata_stale_inventory_and_policy_drift_fail_without_mutation(self):
         self.run_cmd(['make', 'server', 'CN=first.example'])
         self.run_cmd(['make', 'server', 'CN=second.example'])
@@ -185,9 +219,13 @@ class BackendTools(unittest.TestCase):
 
     def test_matrix_selection_and_migration_failure_status(self):
         matrix = self.load_tool('openssl-matrix')
-        for version, count, fail in [('3.5.9', 7, False), ('4.1.0', 7, False),
-                                     ('1.1.1w', 6, False), ('4.1.0', 7, True)]:
+        for version, classical, pqc, fail in [('3.5.9', 7, True, False), ('4.1.0', 7, True, False),
+                                              ('3.0.18', 7, False, False), ('1.1.1w', 6, False, False),
+                                              ('4.1.0', 7, True, True)]:
             with self.subTest(version=version, fail=fail):
+                def run(command, **kwargs):
+                    return mock.Mock(returncode=int(not pqc and 'genpkey' in command))
+
                 def process(command, **kwargs):
                     result = mock.MagicMock()
                     result.__enter__.return_value = result
@@ -201,18 +239,20 @@ class BackendTools(unittest.TestCase):
                 with mock.patch.object(sys, 'argv', ['matrix', '--backend', '/bin/sh']), \
                      mock.patch.object(matrix.subprocess, 'check_output', return_value='OpenSSL ' + version), \
                      mock.patch.object(matrix.platform, 'platform', return_value='test-platform'), \
-                     mock.patch.object(matrix.subprocess, 'run', return_value=mock.Mock(returncode=0)), \
+                     mock.patch.object(matrix.subprocess, 'run', side_effect=run), \
                      mock.patch.object(matrix.subprocess, 'Popen', side_effect=process), \
                      contextlib.redirect_stdout(output):
                     status = matrix.main()
                 records = [json.loads(line) for line in output.getvalue().splitlines()]
                 tests = [row for row in records if row['type'] == 'test']
                 skipped = [row for row in records if row['type'] == 'not_applicable']
-                self.assertEqual(len(tests), count)
-                self.assertEqual(len(skipped), int(version == '1.1.1w'))
-                if count == 7:
-                    self.assertEqual(tests[-1]['test'], list(matrix.MIGRATION))
-                    self.assertEqual(tests[-1]['passed'], not fail)
+                groups = [row['group'] for row in tests]
+                self.assertEqual([groups.count(g) for g in ('classical', 'default', 'optional')],
+                                 [classical, int(pqc), 3 * int(pqc)])
+                self.assertEqual(len(skipped), int(version == '1.1.1w') + 4 * int(not pqc))
+                self.assertEqual([row['available'] for row in records if row['type'] == 'capability'], [pqc] * 4)
+                migration = [row for row in tests if row['test'] == list(matrix.MIGRATION)]
+                self.assertEqual([row['passed'] for row in migration], [not fail] * (classical - 6))
                 self.assertEqual(status, int(fail))
                 self.assertEqual(records[-1]['passed'], not fail)
                 self.assertEqual(records[-1]['failures'], int(fail))

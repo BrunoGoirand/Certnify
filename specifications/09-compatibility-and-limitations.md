@@ -103,9 +103,11 @@ operation fence. Rejected identities and failed/missing version commands must
 leave fixture state unchanged, including in shell contexts that suppress errexit.
 
 Admission and qualification have separate scopes as recorded in the
-[support table](#openssl-support-and-evidence). The backend matrix selects seven methods for
-admitted 3.x and 4.1.x, including preserving migration; 1.1.1 retains six common
-methods and an explicit inapplicable migration record. The benchmark uses the
+[support table](#openssl-support-and-evidence). The backend matrix selects seven classical
+methods for admitted 3.x and 4.1.x, including preserving migration; 1.1.1 retains six
+common methods and an explicit inapplicable migration record. The ML-DSA-65 default
+path and each optional post-quantum algorithm are separate groups, selected from an
+observed capability; an absent one is recorded as inapplicable, not as passed. The benchmark uses the
 same feature selector after nonmutating runtime admission in a disposable source
 package. Neither tool treats version selection as proof of feature behavior.
 The actual migration preflight and cryptographic policy remain unchanged. See
