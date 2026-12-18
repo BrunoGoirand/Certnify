@@ -13,6 +13,13 @@ validation scope. Toolkit versions are independent of OpenSSL and PKI data forma
   release procedure.
 - Disposable source-maintenance regression gate: `make test-versioning`, covering
   version validation/increments, literal inputs, locks and archive safety.
+- GitHub Actions regression workflow running stages 0–14, smoke, versioning and
+  named-PKI suites on macOS with OpenSSL 4.1.x.
+
+### Fixed
+
+- Stage-6 rollover handoff probe and S/MIME smoke commands, which had not followed
+  the source-directory change and the ML-DSA-65 default.
 
 ## 1.0.0 — Initial versioning baseline
 

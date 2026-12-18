@@ -1,0 +1,100 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  syntax:
+    name: Shell syntax (Bash 3.2)
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check every shell script
+        run: |
+          /bin/bash --version | head -n 1
+          status=0
+          for script in bin/*.sh test/*.sh; do
+            /bin/bash -n "$script" || status=1
+          done
+          exit "$status"
+
+  # macOS is the documented acceptance platform (Bash 3.2, GNU Make 3.81).
+  # Linux is not qualified; see specifications/09-compatibility-and-limitations.md.
+  tests:
+    name: Tests (${{ matrix.group }})
+    runs-on: macos-15
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        # Grouped by measured duration, not by topic.
+        include:
+          - { group: "0, 1, 8, versioning", suites: "stage0 stage1 stage8 versioning" }
+          - { group: "2, 3", suites: "stage2 stage3" }
+          - { group: "4, named-pki", suites: "stage4 named-pki" }
+          - { group: "5, 11", suites: "stage5 stage11" }
+          - { group: "6, 13, smoke", suites: "stage6 stage13 smoke" }
+          - { group: "7, 14", suites: "stage7 stage14" }
+          - { group: "9, 10", suites: "stage9 stage10" }
+          - { group: "12", suites: "stage12" }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.15"
+      - name: Install OpenSSL 4.1
+        run: |
+          brew install openssl@4
+          echo "OPENSSL=$(brew --prefix openssl@4)/bin/openssl" >> "$GITHUB_ENV"
+      - name: Check the toolchain
+        run: |
+          sw_vers
+          python3 --version
+          bash --version | head -n 1 | tee /dev/stderr | grep -q 'version 3\.2\.'
+          make --version | head -n 1 | tee /dev/stderr | grep -q 'GNU Make 3\.81'
+          "$OPENSSL" version | tee /dev/stderr | grep -q '^OpenSSL 4\.1\.'
+      - name: Run the suites
+        env:
+          SUITES: ${{ matrix.suites }}
+        run: |
+          failed=""
+          for suite in $SUITES; do
+            echo "::group::make test-$suite"
+            make "test-$suite" || failed="$failed $suite"
+            echo "::endgroup::"
+          done
+          if [ -n "$failed" ]; then
+            echo "::error::Failed suites:$failed"
+            exit 1
+          fi
+
+  # Single stable check name for branch protection.
+  result:
+    name: CI result
+    if: always()
+    needs: [syntax, tests]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require every job to succeed
+        env:
+          SYNTAX: ${{ needs.syntax.result }}
+          TESTS: ${{ needs.tests.result }}
+        run: |
+          echo "syntax=$SYNTAX tests=$TESTS"
+          [ "$SYNTAX" = success ] && [ "$TESTS" = success ]

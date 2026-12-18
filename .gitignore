@@ -35,7 +35,7 @@ private/
 
 # --- Répertoire draft (non versionné) ---
 draft/
-audit/
+audits/
 
 # Interrupted-operation journals and manual recovery reviews.
 /.recovery/
@@ -50,7 +50,6 @@ audit/
 __pycache__/
 
 # IA
-AGENTS.md
 .bob/
 .codex/
 .serena/

@@ -160,12 +160,15 @@ class Recovery(unittest.TestCase):
 
     def test_rollover_handoff_keeps_one_owner_and_generator_cleanup(self):
         rollover = self.work / 'bin/intm-rollover.sh'
+        handoff = 'source "$CERTNIFY_SOURCE_DIR/bin/gen-intm.sh"'
+        # A stale marker would silently leave the probe out of the fixture.
+        self.assertEqual(rollover.read_text().count(handoff), 1)
         rollover.write_text(rollover.read_text().replace(
-            'source "$ROOT_DIR/bin/gen-intm.sh"', '''
+            handoff, '''
 R2_FENCE="$PKI_DURABLE_OWNED"
 R2_JOURNAL="$(cat .recovery/pending/operation)"
 R2_LOCK="$(cat .locks/root-ca.lock/pid)"
-source "$ROOT_DIR/bin/gen-intm.sh"
+source "$CERTNIFY_SOURCE_DIR/bin/gen-intm.sh"
 '''))
         generator = self.work / 'bin/gen-intm.sh'
         generator.write_text(generator.read_text().replace('pki_begin\n', '''pki_begin

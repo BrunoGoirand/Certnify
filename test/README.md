@@ -69,6 +69,20 @@ Synthetic banners only test admission policy. Its real-backend cases test
 bootstrap, direct root creation and retained lock/journal/fence guards using the
 selected `OPENSSL`; stage 0 also tests real Make root creation.
 
+## Continuous integration
+
+`.github/workflows/ci.yml` runs on pushes to `main`, on pull requests and on
+demand. It checks shell syntax with Bash 3.2, then runs stages 0–14, smoke,
+versioning and named-PKI suites on a macOS runner with Homebrew `openssl@4`.
+Suites are grouped only to balance job duration; every suite in a group runs even
+after a failure. The `CI result` job succeeds only if all other jobs succeed.
+Each job fails before testing if the runner does not provide Bash 3.2, GNU Make
+3.81 and OpenSSL 4.1.x. When adding a suite, add it to a group in the workflow.
+
+A green run is regression evidence for that runner image only. It does not extend
+the qualification recorded in the acceptance chapter, does not run the
+opt-in backend matrix, transition or benchmark tools, and does not cover Linux.
+
 ## OpenSSL backend matrix
 
 Admitted OpenSSL 3.x and 4.1.x backends run seven methods, including preserving
