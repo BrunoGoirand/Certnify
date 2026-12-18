@@ -126,6 +126,19 @@ auteur/commiteur doivent être disponibles. La commande ne lance pas les tests
 d’acceptation et ne modifie pas le changelog : préparer les notes pour la version
 visée dans le commit précédent.
 
+La destination affichée et toute erreur Git rapportée omettent les identifiants,
+paramètres et fragments d’URL : `https://user:secret@host/path?key=x` apparaît sous
+la forme `https://***@host/path?***`. Cela protège la sortie de la commande, pas la
+configuration Git ni la liste des processus. Préférer un gestionnaire
+d’identifiants ou une clé SSH à un secret placé dans l’URL du dépôt distant.
+
+Chaque commande distante (recherche du tag, push, vérification) est limitée à
+120 secondes, saisie d’une phrase secrète comprise ; `--timeout SECONDS` modifie
+cette limite. À l’expiration, Git et ses processus de transport sont arrêtés. Dès
+que le push a commencé, tout échec est signalé comme un état distant incertain
+(UNCERTAIN), avec l’objet tag à rechercher : le tag est peut-être déjà publié. Le
+vérifier avec `git ls-remote` avant toute nouvelle tentative.
+
 Un dépôt propre sur une branche, VERSION commité et un tag absent localement et
 à distance sont exigés. `.release.lock/` sérialise ces commandes ; aucune édition,
 incrémentation, création de commit ou publication concurrente. S’arrêter sur toute
@@ -136,7 +149,8 @@ locale ; une vérification distante échouée peut suivre une publication réuss
 Une interruption peut conserver le verrou ; inspecter avant nettoyage manuel.
 Les hooks Git existants restent actifs. Aucune PKI ni skill installé n’est modifié.
 
-`python3 -B test/release.py -v` valide l’aperçu, les trois incréments, les tags
+`make test-release` (ou `python3 -B test/release.py -v`) valide le masquage, les
+délais distants, la saisie au terminal, l’aperçu, les trois incréments, les tags
 annotés, les pushes limités aux tags, les refus de dépôt modifié/doublons et l’état
 conservé après un push refusé, avec des sources copiées par manifeste et des dépôts
 bare locaux ; cela ne constitue pas une publication GitHub.

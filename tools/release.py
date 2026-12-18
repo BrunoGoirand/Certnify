@@ -1,21 +1,109 @@
 #!/usr/bin/env python3
 """Publish a version commit and annotated tag to origin; --dry-run previews only."""
 import argparse
+from contextlib import contextmanager
 import json
+import os
 from pathlib import Path
+import re
+import signal
 import subprocess
 import sys
+import tempfile
 
 from version import bump, read_version
 
 ROOT = Path(__file__).resolve().parents[1]
+REMOTE_TIMEOUT = 120
 
 
 def git(*args):
     return subprocess.check_output(['git', '-C', str(ROOT), *args], text=True).strip()
 
 
-def release(level, dry_run=False):
+def redact(text):
+    """Hide URL credentials, queries and fragments; keep scheme, host and path."""
+    def clean(match):
+        scheme, rest = match.groups()
+        base = re.split(r'[?#]', rest, maxsplit=1)[0]
+        # Cut at the last "@": an unescaped "/" or "@" in a password must not
+        # expose its tail, even if an "@" in a path then hides the host as well.
+        credentials, at, location = base.rpartition('@')
+        return scheme + ('***@' if at else '') + location + ('?***' if base != rest else '')
+    return re.sub(r'([A-Za-z][A-Za-z0-9+.-]*://)([^\s\'"]*)', clean, text)
+
+
+@contextmanager
+def foreground(process):
+    """Lend the terminal to the child group so SSH or Git can still prompt."""
+    try:
+        terminal = os.open('/dev/tty', os.O_RDWR | os.O_CLOEXEC)
+    except OSError:
+        yield
+        return
+    previous = None
+    try:
+        if os.tcgetpgrp(terminal) == os.getpgrp():
+            # Taking the terminal back from the background raises SIGTTOU.
+            previous = signal.signal(signal.SIGTTOU, signal.SIG_IGN)
+            try:
+                os.tcsetpgrp(terminal, process.pid)
+                os.killpg(process.pid, signal.SIGCONT)
+            except OSError:
+                pass  # The child has already exited.
+        yield
+    finally:
+        if previous is not None:
+            os.tcsetpgrp(terminal, os.getpgrp())
+            signal.signal(signal.SIGTTOU, previous)
+        os.close(terminal)
+
+
+def stop_group(process):
+    """Stop Git with its transport helpers, which outlive a killed parent."""
+    for number in (signal.SIGTERM, signal.SIGKILL):
+        try:
+            os.killpg(process.pid, number)
+        except OSError:
+            break
+        try:
+            process.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            pass
+    process.wait()
+
+
+def remote_git(timeout, destination, *args):
+    """Run one bounded network command; never report its raw arguments or output."""
+    def shown(stream):
+        stream.seek(0)
+        text = stream.read().decode('utf-8', errors='replace')
+        return redact(text.replace(destination, redact(destination))).strip()
+
+    # Files, not pipes: a surviving helper holding a pipe would block the read.
+    with tempfile.TemporaryFile() as output, tempfile.TemporaryFile() as errors:
+        process = subprocess.Popen(['git', '-C', str(ROOT), *args], stdout=output,
+                                   stderr=errors, preexec_fn=os.setpgrp)
+        try:
+            with foreground(process):
+                status = process.wait(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            stop_group(process)
+            raise ValueError('git {} exceeded {} seconds and was stopped'.format(args[0], timeout))
+        except BaseException:
+            stop_group(process)
+            raise
+        detail = shown(errors)
+        if status:
+            raise ValueError('git {} failed with status {}{}'.format(
+                args[0], status, ': ' + detail if detail else ''))
+        if detail:
+            print(detail, file=sys.stderr)
+        output.seek(0)
+        return output.read().decode('utf-8').strip()
+
+
+def release(level, dry_run=False, timeout=REMOTE_TIMEOUT):
     if Path(git('rev-parse', '--show-toplevel')).resolve() != ROOT:
         raise ValueError('Run from a standalone engine Git checkout')
     git('symbolic-ref', '--quiet', 'HEAD')
@@ -37,11 +125,11 @@ def release(level, dry_run=False):
     if len(destinations) != 1 or destinations[0].startswith('-'):
         raise ValueError('origin must have exactly one push destination')
     destination = destinations[0]
-    if git('ls-remote', '--tags', destination, ref):
+    if remote_git(timeout, destination, 'ls-remote', '--tags', destination, ref):
         raise ValueError('Remote tag already exists: ' + tag)
     git('var', 'GIT_AUTHOR_IDENT')
     git('var', 'GIT_COMMITTER_IDENT')
-    print(json.dumps(dict(old=old, new=new, tag=tag, destination=destination,
+    print(json.dumps(dict(old=old, new=new, tag=tag, destination=redact(destination),
                           dry_run=dry_run, effects='Commit VERSION, annotate and push only this tag')), flush=True)
     if dry_run:
         return
@@ -56,9 +144,18 @@ def release(level, dry_run=False):
         raise ValueError('Unexpected release commit or working tree; stop and inspect')
     git('tag', '-a', tag, '-m', 'Release ' + tag)
     object_id = git('rev-parse', ref)
-    git('push', '--no-follow-tags', destination, ref + ':' + ref)
-    if git('ls-remote', '--tags', destination, ref).split() != [object_id, ref]:
-        raise ValueError('Remote tag verification failed; publication may have succeeded')
+    # Once the push starts, only the remote can tell whether it took effect.
+    uncertain = ('; remote state is UNCERTAIN, publication may have succeeded: check '
+                 '"git ls-remote --tags origin ' + ref + '" for ' + object_id + ' before any retry')
+    try:
+        remote_git(timeout, destination, 'push', '--no-follow-tags', destination, ref + ':' + ref)
+        published = remote_git(timeout, destination, 'ls-remote', '--tags', destination, ref)
+    except KeyboardInterrupt:
+        raise ValueError('Interrupted during publication' + uncertain)
+    except (OSError, ValueError) as error:
+        raise ValueError(str(error) + uncertain)
+    if published.split() != [object_id, ref]:
+        raise ValueError('Remote tag verification failed' + uncertain)
     print('Published ' + tag, flush=True)
 
 
@@ -66,17 +163,21 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('level', choices=('major', 'minor', 'patch'))
     parser.add_argument('--dry-run', action='store_true', help='Preview without changing VERSION, committing or publishing')
+    parser.add_argument('--timeout', type=int, default=REMOTE_TIMEOUT, metavar='SECONDS',
+                        help='Limit for each remote Git command, prompts included (default: %(default)s)')
     args = parser.parse_args()
+    if args.timeout < 1:
+        parser.error('--timeout must be a positive number of seconds')
     lock = ROOT / '.release.lock'
     owned = False
     try:
         # Empty directories are not Git changes. Only this invocation removes its lock.
         lock.mkdir()
         owned = True
-        release(args.level, args.dry_run)
+        release(args.level, args.dry_run, args.timeout)
         return 0
     except (OSError, ValueError, subprocess.CalledProcessError, KeyboardInterrupt) as error:
-        print('Release stopped: ' + str(error)
+        print('Release stopped: ' + redact(str(error))
               + '\nPreserve partial state; inspect VERSION, HEAD and local/remote tags before any retry.'
                 ' No automatic rollback or retry.', file=sys.stderr)
         return 1
