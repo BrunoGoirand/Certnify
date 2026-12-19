@@ -18,6 +18,7 @@ relocate_workspace() (
   old="${old%/root}"
   ! has_control_chars "$old" || die "Invalid old workspace binding"
   stage="$(mktemp -d "${TMPDIR:-/tmp}/certnify-relocate.XXXXXX")"
+  # shellcheck disable=SC2154 # Assigned when the trap runs.
   trap 'rc=$?; rm -rf "$stage"; pki_exit "$rc"' EXIT
   # Do not follow aliases or include retained recovery copies in discovery.
   find "$ROOT_DIR" \( -name .git -o -name .recovery -o -name .locks \) -prune -o -name openssl.cnf -print0 > "$stage/configs"

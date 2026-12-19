@@ -10,7 +10,7 @@ pki_begin() {
   local selected interrupted=0 admitted="$PKI_DURABLE_OWNED"
   selected="$(python3 -B "$CERTNIFY_SOURCE_DIR/bin/pki-workspace.py" --path)" || die "Workspace admission failed"
   [[ "$selected" == "$ROOT_DIR" ]] || die "Workspace selection changed"
-  cd "$ROOT_DIR"
+  cd "$ROOT_DIR" || die "Cannot enter workspace: $ROOT_DIR"
   [[ "$(pwd -P)" == "$ROOT_DIR" ]] || die "Workspace physical identity changed"
   acquire_lock root-ca
   trap 'pki_exit "$?"' EXIT

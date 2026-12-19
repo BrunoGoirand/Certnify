@@ -27,8 +27,8 @@
 #   Alias compat : make code / make archive
 #
 #   (Override possible à tout moment : KIND=… ou INT_DIR=…)
-#     ex. make server KIND=staging          → INT_DIR=intm-staging-ca
-#     ex. make user   INT_DIR=intm-clients  → INT_DIR prioritaire
+#     ex. make server INT_DIR=pki-data/staging → autorité web personnalisée (créée avec KIND=web)
+#     ex. make user   INT_DIR=pki-data/clients → INT_DIR prioritaire
 #
 # Vérification / Révocation (feuilles)
 #   make verify KIND=web FILE="path/to/cert.crt" [VERIFY_CRL=0|1] [VERIFY_MODE=normal|tolerate_revoked|info|strict]
@@ -48,11 +48,11 @@
 #   make crl-all   [CRL_DAYS=7]
 #
 # Révocation / Vérif d’un intermédiaire depuis la racine
-#   make revoke-intermediate INT_DIR=intm-my-issuing-ca REASON=cessationOfOperation [CRL_UPDATE=1] [CRL_DAYS=7]
+#   make revoke-intermediate INT_DIR=pki-data/issuing REASON=cessationOfOperation [CRL_UPDATE=1] [CRL_DAYS=7]
 #     - ou : make revoke-intermediate KIND=web REASON=keyCompromise
 #     - Note : 'privilegeWithdrawn' est mappé (OpenSSL ne l’accepte pas) via MAP_PRIV_WITHDRAWN_TO=...
 #
-#   make verify-intermediate-revoked INT_DIR=intm-my-issuing-ca
+#   make verify-intermediate-revoked INT_DIR=pki-data/issuing
 #     - ou : make verify-intermediate-revoked KIND=smime
 #
 # Aide & utilitaires
@@ -80,7 +80,7 @@
 #
 # Conventions & remarques
 #   - Intermédiaires : intm-<KIND>-ca (ex. intm-web-ca, intm-auth-ca, …), créés via `make intermediate`.
-#   - CN identity is distinct from filenames; see doc/crypto-policy-en.md.
+#   - CN identity is distinct from filenames; see specifications/04-cryptography-and-profiles.md.
 #     Ordinary names keep spaces/@; unsafe/reserved names use a digest.
 #   - Les SAN sont injectés dans le CSR et recopiés à la signature (copy_extensions = copy).
 #   - Les scripts corrigent l’index OpenSSL si `filename=unknown` (newcerts/<serial>.pem).
@@ -523,7 +523,7 @@ revoke:
 
 # ========= Révocation d'un intermédiaire (depuis la RACINE) =========
 # Usage:
-#   make revoke-intermediate INT_DIR=intm-my-issuing-ca REASON=cessationOfOperation [CRL_UPDATE=1] [CRL_DAYS=7]
+#   make revoke-intermediate INT_DIR=pki-data/issuing REASON=cessationOfOperation [CRL_UPDATE=1] [CRL_DAYS=7]
 #   make revoke-intermediate KIND=smime REASON=keyCompromise   (also revokes other certificates of the same key)
 #   make revoke-intermediate KIND=web SERIAL=1000 REASON=keyCompromise   (previous intermediate)
 .PHONY: revoke-intermediate revoke-intm-and-leafs verify-intermediate-revoked
@@ -593,7 +593,7 @@ crl-root:
 
 # ========= CRL de l’intermédiaire choisi (par CRL_INT_DIR, INT_DIR ou KIND) =========
 # Exemples :
-#   make crl CRL_INT_DIR=intm-intertwo-ca
+#   make crl CRL_INT_DIR=pki-data/issuing
 #   make crl INT_DIR=intm-smime-ca
 #   make crl KIND=smime
 .PHONY: crl crl-show crl-all
@@ -610,7 +610,7 @@ crl-all:
 
 # ========= Affiche le serial de l'intermédiaire choisi =========
 # Usage :
-#   make show-intermediate-serial INT_DIR=intm-interone-ca
+#   make show-intermediate-serial INT_DIR=pki-data/issuing
 #   make show-intermediate-serial KIND=web
 .PHONY: show-intermediate-serial
 show-intermediate-serial:
@@ -618,7 +618,7 @@ show-intermediate-serial:
 
 # ========= Liste des entrées révoquées de la CRL racine en surlignant l'intermédiaire choisi =========
 # Usage :
-#   make crl-root-revoked INT_DIR=intm-interone-ca
+#   make crl-root-revoked INT_DIR=pki-data/issuing
 #   make crl-root-revoked KIND=smime
 .PHONY: crl-root-revoked
 crl-root-revoked:

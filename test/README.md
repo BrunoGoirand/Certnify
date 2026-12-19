@@ -53,9 +53,9 @@ Stage 0 checks current acceptance-table method counts, Make suite targets and
 the launch blocks in both project READMEs and this guide. This is a static
 consistency check, not execution of the listed suites or a new qualification.
 
-The current acceptance environment is macOS 26.7.1 x86_64, Bash 3.2.57,
-GNU Make 3.81, OpenSSL 4.1.0 and Python 3.15.2. All 162 numbered-suite methods
-(stages 0–14) and smoke passed. The stable OpenSSL
+The acceptance environment of 2026-10-28 was macOS 26.7.1 x86_64, Bash 3.2.57,
+GNU Make 3.81, OpenSSL 4.1.0 and Python 3.15.2. All 162 methods then in
+stages 0–14 and smoke passed. The stable OpenSSL
 1.1.1/3.x/4.1.x executable gate does not qualify every accepted version.
 See the [support table](../specifications/09-compatibility-and-limitations.md#openssl-support-and-evidence)
 and the [dated results](../specifications/10-acceptance-and-traceability.md#openssl-41-qualification-slice-4-2026-10-28).
@@ -72,16 +72,29 @@ selected `OPENSSL`; stage 0 also tests real Make root creation.
 ## Continuous integration
 
 `.github/workflows/ci.yml` runs on pushes to `main`, on pull requests and on
-demand. It checks shell syntax with Bash 3.2, then runs stages 0–14, smoke,
+demand. It checks shell syntax with Bash 3.2 and runs the static analysis below, then runs stages 0–14, smoke,
 versioning and named-PKI suites on a macOS runner with Homebrew `openssl@4`.
 Suites are grouped only to balance job duration; every suite in a group runs even
 after a failure. The `CI result` job succeeds only if all other jobs succeed.
 Each job fails before testing if the runner does not provide Bash 3.2, GNU Make
 3.81 and OpenSSL 4.1.x. When adding a suite, add it to a group in the workflow.
 
+The compatibility job runs selected suites and the targeted backend matrix with
+Python 3.8, the oldest supported version, and Homebrew `openssl@3`. It does not
+repeat every suite.
+
+Static analysis uses the versions pinned in `.github/requirements-lint.txt` and the
+settings in `.shellcheckrc` and `ruff.toml`. To repeat it locally in a virtual environment:
+
+```sh
+python3 -m pip install -r .github/requirements-lint.txt
+shellcheck -S warning bin/*.sh test/*.sh
+ruff check .
+```
+
 A green run is regression evidence for that runner image only. It does not extend
 the qualification recorded in the acceptance chapter, does not run the
-opt-in backend matrix, transition or benchmark tools, and does not cover Linux.
+opt-in transition or benchmark tools, and does not cover OpenSSL 1.1.1 or Linux.
 
 ## OpenSSL backend matrix
 

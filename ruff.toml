@@ -1,0 +1,5 @@
+# Python 3.8 is the oldest supported runtime. Correctness rules only.
+target-version = "py38"
+
+[lint]
+select = ["E9", "F"]

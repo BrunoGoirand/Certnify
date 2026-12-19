@@ -25,7 +25,7 @@ clean_plan() {
 
 clean_workspace() {
   local path i
-  cd "$ROOT_DIR"
+  cd "$ROOT_DIR" || die "Cannot enter workspace: $ROOT_DIR"
   if [[ "${CLEAN_APPLY:-0}" == 1 ]]; then
     [[ "${DRY_RUN:-0}" != 1 ]] || die "CLEAN_APPLY=1 conflicts with DRY_RUN=1"
     pki_begin

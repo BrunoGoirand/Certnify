@@ -31,6 +31,25 @@ jobs:
           done
           exit "$status"
 
+  lint:
+    name: Static analysis
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.15"
+      - name: Install the pinned linters
+        run: python3 -m pip install --disable-pip-version-check -r .github/requirements-lint.txt
+      - name: ShellCheck
+        run: shellcheck -S warning bin/*.sh test/*.sh
+      - name: Ruff
+        if: always()
+        run: ruff check .
+
   # macOS is the documented acceptance platform (Bash 3.2, GNU Make 3.81).
   # Linux is not qualified; see specifications/09-compatibility-and-limitations.md.
   tests:
@@ -65,9 +84,9 @@ jobs:
         run: |
           sw_vers
           python3 --version
-          bash --version | head -n 1 | tee /dev/stderr | grep -q 'version 3\.2\.'
-          make --version | head -n 1 | tee /dev/stderr | grep -q 'GNU Make 3\.81'
-          "$OPENSSL" version | tee /dev/stderr | grep -q '^OpenSSL 4\.1\.'
+          bash --version | head -n 1 | tee /dev/stderr | grep 'version 3\.2\.'
+          make --version | head -n 1 | tee /dev/stderr | grep 'GNU Make 3\.81'
+          "$OPENSSL" version | tee /dev/stderr | grep '^OpenSSL 4\.1\.'
       - name: Run the suites
         env:
           SUITES: ${{ matrix.suites }}
@@ -83,18 +102,57 @@ jobs:
             exit 1
           fi
 
+  # Oldest supported Python and the OpenSSL 3.x family. Selected suites only.
+  compatibility:
+    name: Compatibility (Python 3.8, OpenSSL 3.x)
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # setup-python provides no Python 3.8 for Apple silicon.
+      - name: Install Python 3.8 and OpenSSL 3.x
+        run: |
+          brew install openssl@3 uv
+          uv python install 3.8
+          dirname "$(uv python find 3.8)" >> "$GITHUB_PATH"
+          echo "OPENSSL=$(brew --prefix openssl@3)/bin/openssl" >> "$GITHUB_ENV"
+      - name: Check the toolchain
+        run: |
+          python3 --version | tee /dev/stderr | grep '^Python 3\.8\.'
+          "$OPENSSL" version | tee /dev/stderr | grep '^OpenSSL 3\.'
+      - name: Run the selected suites
+        run: |
+          failed=""
+          for suite in stage0 stage1 stage3 stage5 stage11 stage13 named-pki versioning release; do
+            echo "::group::make test-$suite"
+            make "test-$suite" || failed="$failed $suite"
+            echo "::endgroup::"
+          done
+          if [ -n "$failed" ]; then
+            echo "::error::Failed suites:$failed"
+            exit 1
+          fi
+      - name: Run the targeted backend matrix
+        if: always()
+        run: python3 -B test/openssl-matrix.py --backend "$OPENSSL"
+
   # Single stable check name for branch protection.
   result:
     name: CI result
     if: always()
-    needs: [syntax, tests]
+    needs: [syntax, lint, tests, compatibility]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - name: Require every job to succeed
         env:
           SYNTAX: ${{ needs.syntax.result }}
+          LINT: ${{ needs.lint.result }}
           TESTS: ${{ needs.tests.result }}
+          COMPATIBILITY: ${{ needs.compatibility.result }}
         run: |
-          echo "syntax=$SYNTAX tests=$TESTS"
-          [ "$SYNTAX" = success ] && [ "$TESTS" = success ]
+          echo "syntax=$SYNTAX lint=$LINT tests=$TESTS compatibility=$COMPATIBILITY"
+          [ "$SYNTAX" = success ] && [ "$LINT" = success ] \
+            && [ "$TESTS" = success ] && [ "$COMPATIBILITY" = success ]
