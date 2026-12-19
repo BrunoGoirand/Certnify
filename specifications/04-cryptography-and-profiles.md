@@ -1,5 +1,7 @@
 # 04 — Cryptography and profiles
 
+[Français](04-cryptography-and-profiles-fr.md)
+
 ## Backend and keys
 
 The shared bootstrap accepts stable OpenSSL 1.1.1 (including lowercase patch

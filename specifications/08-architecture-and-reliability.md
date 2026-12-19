@@ -1,5 +1,7 @@
 # 08 — Architecture and reliability
 
+[Français](08-architecture-and-reliability-fr.md)
+
 ## Suggested component contracts
 
 These interfaces describe a replacement architecture; they are not existing public APIs.

@@ -1,5 +1,7 @@
 # 02 — Commands and configuration
 
+[Français](02-commands-and-configuration-fr.md)
+
 ## Public operations
 
 Run Make from the project root. The default target is `help`. Variables are strings supplied through Make assignments or the environment; recipes and wrappers apply additional defaults. Empty strings frequently mean “use the default,” except where explicitly noted.

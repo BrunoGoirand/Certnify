@@ -56,14 +56,14 @@ utilitaires Unix usuels (`awk`, `sed`, `grep`, `mktemp`, `install`, `date`, `od`
 `iconv`, `sort` et outils de fichiers). Le contrôle de version accepte les versions
 stables OpenSSL 1.1.1, 3.x et 4.1.x ; LibreSSL et les autres familles sont refusés.
 Choisir un autre exécutable avec `OPENSSL=/chemin/absolu/vers/openssl`. Consulter le
-[tableau de support](specifications/09-compatibility-and-limitations.md#openssl-support-and-evidence)
+[tableau de support](specifications/09-compatibility-and-limitations-fr.md#prise-en-charge-dopenssl-et-preuves)
 pour distinguer admission, fonctionnalités disponibles et configurations testées.
 
 La [suite de transition entre backends](test/README.md#openssl-backend-transitions)
 vérifie un couple 3.x/4.1.x choisi : passage à 4.1.x, retour à 3.x et reprise
 vérifiée d’une installation, exclusivement dans des PKI jetables.
 
-Le [relevé de validation actuel](specifications/10-acceptance-and-traceability.md#openssl-41-qualification-slice-4-2026-10-28)
+Le [relevé de validation actuel](specifications/10-acceptance-and-traceability-fr.md#tranche-4-de-qualification-openssl-41-2026-10-28)
 utilise macOS 26.7.1 x86_64, Bash 3.2.57, GNU Make 3.81, OpenSSL 4.1.0 et
 Python 3.15.2 : les 162 tests des stages 0–14 et le smoke test ont réussi.
 L’admission d’autres versions ou plateformes ne constitue pas leur qualification. Python 3.8+ est requis à l’exécution pour les barrières de persistance,
@@ -154,7 +154,7 @@ d’environnement. Un ancien répertoire personnalisé sans `KIND` enregistré e
 une revue/restauration hors ligne ; les noms canoniques restent reconnus.
 Ces règles protègent les émissions via Certnify, y compris les réémissions intégrées.
 Elles ne modifient aucun certificat existant et ne limitent pas l’utilisation directe
-d’une clé hors de l’outil. Voir les [contraintes d’émission](specifications/04-cryptography-and-profiles.md#authority-issuance-categories).
+d’une clé hors de l’outil. Voir les [contraintes d’émission](specifications/04-cryptography-and-profiles-fr.md#catégories-démission-des-autorités).
 
 Pour émettre depuis une autorité générique, avec une racine déjà créée :
 
@@ -204,7 +204,7 @@ Une clé réutilisée conserve son algorithme réel malgré un autre KEY_ALG dem
 La rotation de clé ne contourne pas la protection contre les doublons de CN :
 `ALLOW_DUPLICATE_CN=1` est une dérogation explicite distincte. `FORCE_REISSUE`,
 `ROTATE_KEY` et `FORCE_REUSE_KEY` contrôlent le renouvellement et le changement de
-clé d’un intermédiaire ; voir le [contrat d’émission](specifications/05-issuance.md).
+clé d’un intermédiaire ; voir le [contrat d’émission](specifications/05-issuance-fr.md).
 
 Toute liste SAN explicite non vide supprime le SAN implicite issu du CN. Sans liste,
 les serveurs reçoivent DNS:CN ; les actions user/email reçoivent email:CN si le CN
@@ -217,7 +217,7 @@ Les fragments de `profiles/` composent les **nouvelles** configurations d’auto
 Leur modification ne met pas à jour un `openssl.cnf` existant : conserver et examiner
 la configuration installée avant une modification explicite de politique. Chaque
 nouveau certificat final conserve un instantané de sa politique. Les extensions
-exactes et règles de validation figurent dans la [spécification cryptographique](specifications/04-cryptography-and-profiles.md).
+exactes et règles de validation figurent dans la [spécification cryptographique](specifications/04-cryptography-and-profiles-fr.md).
 
 ## Vérification, révocation et CRL
 
@@ -306,7 +306,7 @@ Les échecs requis produisent un résultat global non nul ; les révocations dé
 enregistrées restent acquises. Les cibles Make de révocation utilisent CRL_UPDATE=1
 par défaut ; 0 omet l’actualisation. Répéter la révocation préserve sa date et sa
 raison initiales et permet de retenter l’actualisation de CRL. Les raisons et
-correspondances acceptées sont dans le [contrat de révocation](specifications/06-verification-and-revocation.md).
+correspondances acceptées sont dans le [contrat de révocation](specifications/06-verification-and-revocation-fr.md).
 La levée d’une suspension `certificateHold` est disponible via les commandes existantes :
 
 ```sh
@@ -378,7 +378,7 @@ cette capacité.
 L’ancien comportement reste accessible explicitement avec `REISSUE_MODE=cn-only`.
 Une commande personnalisée `ISSUE_CMD` exige `ALLOW_ADMIN_HOOKS=1` et ne bénéficie pas de cette garantie.
 Les reçus par élément bloquent les reprises aveugles après un résultat incertain. Voir la
-[spécification du cycle de vie](specifications/07-lifecycle-and-migration.md).
+[spécification du cycle de vie](specifications/07-lifecycle-and-migration-fr.md).
 
 La préparation/publication d’une CRL finale utilise directement un script :
 
@@ -404,7 +404,7 @@ une nouvelle CRL finale. Les anciennes CRL sans cet état doivent aussi être
 régénérées. Le rafraîchissement courant remplace les alias sans modifier leurs
 archives ; si un DER courant existe, il est actualisé avec le PEM. Voir le [guide de publication et reprise](specifications/guides/recovery-fr.md).
 
-Le [contrat de sécurité opérateur](specifications/guides/security-en.md) précise
+Le [contrat de sécurité opérateur](specifications/guides/security-fr.md) précise
 les hooks de confiance, le périmètre de stockage, la relecture distante et les
 limites de protection. `notes/`, `draft/`, `image/` et `.vscode/` sont réservés
 aux annexes et exclus des synchronisations de fichiers PKI ; aucune autorité ne
@@ -422,7 +422,7 @@ instantanés de politique et correspondances de noms. L’arborescence racine ne
 Les CN ordinaires sûrs conservent leur nom, espaces/@ compris. Les noms dangereux
 ou réservés utilisent une empreinte et une correspondance exacte ; les certificats
 suivants peuvent recevoir des noms basés sur le numéro de série. Voir la
-[spécification du stockage](specifications/03-persistence-and-artifacts.md).
+[spécification du stockage](specifications/03-persistence-and-artifacts-fr.md).
 Utiliser `pki-data/` ou une exclusion Git locale explicite pour les données
 personnalisées. Les configurations contiennent des chemins absolus : déplacer un
 workspace exige leur rattachement via le mode `RECOVERY_ACTION=relocate` décrit ci-dessous.
@@ -447,7 +447,7 @@ d’une reprise vérifiée (voir ci-dessous). Les autres cas demandent une réco
 et un acquittement explicites par l’opérateur. Ne jamais réduire
 les compteurs consommés ou répéter aveuglément la signature. Un échec d’actualisation
 ou de publication CRL n’annule pas une révocation locale ou une CRL générée.
-Le [contrat de fiabilité](specifications/08-architecture-and-reliability.md) décrit
+Le [contrat de fiabilité](specifications/08-architecture-and-reliability-fr.md) décrit
 les limites de persistance, les verrous abandonnés et les procédures manuelles.
 
 ## Tests, inspection et nettoyage
@@ -466,7 +466,7 @@ Les tests créent des workspaces jetables depuis un manifeste de sources explici
 et génèrent leurs propres clés. Ils couvrent analyse des entrées, politiques,
 concurrence, révocation et pannes injectées ; la publication utilise des simulations
 locales. Voir [test/README.md](test/README.md) pour l’exécution et les
-[critères d’acceptation](specifications/10-acceptance-and-traceability.md) pour les limites.
+[critères d’acceptation](specifications/10-acceptance-and-traceability-fr.md) pour les limites.
 
 Pour les historiques volumineux, le
 [benchmark optionnel de durabilité par lot](test/README.md#retained-history-performance-measurement)
@@ -495,11 +495,11 @@ n’est plafonnée silencieusement ; les certificats existants ne sont pas migr�
 
 Les spécifications de référence sont en anglais ; les guides existent dans les deux langues.
 
-- [Spécifications fonctionnelles et techniques](specifications/README.md)
+- [Spécifications fonctionnelles et techniques](specifications/README-fr.md)
 - [Référence des scripts](specifications/guides/shell-fr.md)
 - [Choix des profils](specifications/guides/profiles-fr.md)
 - [Procédures de reprise](specifications/guides/recovery-fr.md)
-- [Compatibilité et limites](specifications/09-compatibility-and-limitations.md)
+- [Compatibilité et limites](specifications/09-compatibility-and-limitations-fr.md)
 
 ## Reprise vérifiée et déplacement du workspace
 

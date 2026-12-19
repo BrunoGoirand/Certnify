@@ -1,5 +1,7 @@
 # Shell Scripts
 
+[Français](shell-fr.md)
+
 This document summarizes the scripts in the `bin/` directory, their main purpose, and their most visible dependencies.
 
 See also `profiles-en.md` for the reference of the OpenSSL profiles used by these scripts.

@@ -1,5 +1,7 @@
 # Versionnement et archives sources
 
+[English](../11-versioning-and-releases.md)
+
 Le fichier `VERSION` porte l’unique version du toolkit au format
 `MAJOR.MINOR.PATCH`, sans zéros initiaux, avec exactement un saut de ligne LF final.
 La base initiale `1.0.0` n’affirme pas l’existence d’un tag ou d’une publication.
@@ -21,7 +23,8 @@ initialisée ne sont pas nécessaires.
 
 Choisir patch pour une correction compatible, minor pour une fonctionnalité
 compatible, major pour une rupture du contrat public (commandes, politique ou
-stockage). Minor remet PATCH à zéro ; major remet MINOR et PATCH à zéro.
+stockage). Documenter explicitement les migrations nécessaires ; une version majeure
+n’est pas un mécanisme de migration. Minor remet PATCH à zéro ; major remet MINOR et PATCH à zéro.
 Chaque invocation réussie incrémente de nouveau. Un LEVEL absent, vide ou inconnu,
 un VERSION absent, mal formé, non régulier ou symbolique provoque un refus.
 

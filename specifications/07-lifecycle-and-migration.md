@@ -1,5 +1,7 @@
 # 07 — Authority lifecycle and batch migration
 
+[Français](07-lifecycle-and-migration-fr.md)
+
 ## Rollover and rollback
 
 Rollover requires KIND, INT_CN and a usable workspace root. It operates on the

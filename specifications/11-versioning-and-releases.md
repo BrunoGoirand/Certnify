@@ -1,5 +1,7 @@
 # 11 — Toolkit versioning and source releases
 
+[Français](guides/versioning-fr.md)
+
 ## Version contract
 
 `VERSION` is the sole toolkit version: three nonnegative decimal integers without

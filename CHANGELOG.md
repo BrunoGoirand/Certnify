@@ -15,6 +15,8 @@ validation scope. Toolkit versions are independent of OpenSSL and PKI data forma
   version validation/increments, literal inputs, locks and archive safety.
 - GitHub Actions regression workflow running stages 0–14, smoke, versioning and
   named-PKI suites on macOS with OpenSSL 4.1.x.
+- French versions of specification chapters 01–10, the operator security contract and
+  both specification indexes; stage 0 checks the test counts in both languages.
 
 ### Fixed
 
