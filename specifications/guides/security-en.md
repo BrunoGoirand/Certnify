@@ -1,5 +1,7 @@
 # Operator security contract
 
+[Français](security-fr.md)
+
 Updated 2026-09-22 for RIS-02, RIS-03 and RIS-04. RIS-01 (private-key encryption)
 is deliberately unchanged at the operator's request. Existing keys, archives and
 recovery copies are not rewritten or deleted by these changes.

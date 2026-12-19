@@ -1,5 +1,7 @@
 # Selecting certificate profiles
 
+[Français](profiles-fr.md)
+
 The [cryptographic specification](../04-cryptography-and-profiles.md) defines
 exact extension values, aliases, key compatibility and SAN validation. This guide
 shows the command interface; it does not define a second extension policy.

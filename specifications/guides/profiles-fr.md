@@ -1,6 +1,8 @@
 # Choisir un profil de certificat
 
-La [spécification cryptographique](../04-cryptography-and-profiles.md), en anglais,
+[English](profiles-en.md)
+
+La [spécification cryptographique](../04-cryptography-and-profiles-fr.md)
 définit les extensions exactes, les alias, la compatibilité des clés et les SAN.
 Ce guide décrit leur utilisation, sans dupliquer la politique normative.
 

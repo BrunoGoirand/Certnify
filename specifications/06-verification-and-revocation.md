@@ -1,5 +1,7 @@
 # 06 — Verification, revocation and ordinary CRLs
 
+[Français](06-verification-and-revocation-fr.md)
+
 ## Selection and trust
 
 Verification requires INT_DIR or KIND even with FILE. FILE rules are in chapter 02;

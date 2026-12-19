@@ -1,5 +1,7 @@
 # 09 — Compatibility and limitations
 
+[Français](09-compatibility-and-limitations-fr.md)
+
 ## Required compatibility
 
 Retain operation coverage, explicit routing/defaults, profiles and extension

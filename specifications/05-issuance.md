@@ -1,5 +1,7 @@
 # 05 — Issuance workflows
 
+[Français](05-issuance-fr.md)
+
 All issuance uses the physical-workspace lock and recovery guard in chapter 08.
 Subject, SAN, profile and storage rules are defined in chapters 03–04. Successful
 completion includes required validation; a nonzero result after signing does not

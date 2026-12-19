@@ -1,5 +1,7 @@
 # 03 — Persistence and artifacts
 
+[Français](03-persistence-and-artifacts-fr.md)
+
 In named mode, the operational `workspace/` below is the selected
 `<installation>/certnify-<slug>/`. Sources and profile templates remain in the
 installation base. Locks, recovery, exports and all CA data are per workspace.

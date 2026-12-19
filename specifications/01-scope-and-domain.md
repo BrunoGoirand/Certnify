@@ -1,5 +1,7 @@
 # 01 — Scope and domain
 
+[Français](01-scope-and-domain-fr.md)
+
 ## Purpose
 
 Certnify creates and operates a private PKI with a self-signed root, root-signed intermediate authorities, and intermediate-signed end-entity certificates. Its operator is a local administrator or an automation process with filesystem access to CA keys and state. Authorization is inherited from that filesystem access; there are no application accounts or roles.

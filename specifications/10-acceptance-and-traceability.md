@@ -1,5 +1,7 @@
 # 10 — Acceptance and implementation traceability
 
+[Français](10-acceptance-and-traceability-fr.md)
+
 Acceptance compares decoded fields and trust/revocation outcomes, not PEM bytes.
 Use disposable source-only workspaces and newly generated keys. Capture current
 time around issuance for lifetime checks. Python 3.8+ is also a runtime dependency

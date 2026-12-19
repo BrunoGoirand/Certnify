@@ -70,17 +70,29 @@ bin/pki-relocate.sh
 bin/recovery.sh
 test/stage6.py
 specifications/01-scope-and-domain.md
+specifications/01-scope-and-domain-fr.md
 specifications/02-commands-and-configuration.md
+specifications/02-commands-and-configuration-fr.md
 specifications/03-persistence-and-artifacts.md
+specifications/03-persistence-and-artifacts-fr.md
 specifications/04-cryptography-and-profiles.md
+specifications/04-cryptography-and-profiles-fr.md
 specifications/05-issuance.md
+specifications/05-issuance-fr.md
 specifications/06-verification-and-revocation.md
+specifications/06-verification-and-revocation-fr.md
 specifications/07-lifecycle-and-migration.md
+specifications/07-lifecycle-and-migration-fr.md
 specifications/08-architecture-and-reliability.md
+specifications/08-architecture-and-reliability-fr.md
 specifications/09-compatibility-and-limitations.md
+specifications/09-compatibility-and-limitations-fr.md
 specifications/10-acceptance-and-traceability.md
+specifications/10-acceptance-and-traceability-fr.md
 specifications/README.md
+specifications/README-fr.md
 specifications/guides/README.md
+specifications/guides/README-fr.md
 specifications/guides/profiles-en.md
 specifications/guides/profiles-fr.md
 specifications/guides/recovery-en.md
@@ -88,6 +100,7 @@ specifications/guides/recovery-fr.md
 specifications/guides/shell-en.md
 specifications/guides/shell-fr.md
 specifications/guides/security-en.md
+specifications/guides/security-fr.md
 
 test/stage7.py
 bin/pki-input.sh

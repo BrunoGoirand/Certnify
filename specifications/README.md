@@ -1,9 +1,11 @@
 # Certnify specifications
 
-These English specifications define the current functional behavior, storage
+[Français](README-fr.md)
+
+These specifications define the current functional behavior, storage
 formats, cryptographic policies and failure boundaries of Certnify. They provide
 a language-independent basis for reimplementation. There is one authoritative
-chapter for each topic; the guides explain how to use the Bash/Make implementation.
+chapter for each topic, maintained in English and French; the guides explain how to use the Bash/Make implementation.
 No separate correction plan or historical audit is needed to interpret the rules.
 
 ## Reading order
@@ -21,6 +23,7 @@ No separate correction plan or historical audit is needed to interpret the rules
 | [09 — Compatibility and limitations](09-compatibility-and-limitations.md) | Import requirements, deliberate restrictions and qualification limits |
 | [10 — Acceptance and traceability](10-acceptance-and-traceability.md) | Acceptance scenarios, executable tests and implementation mapping |
 | [11 — Versioning and releases](11-versioning-and-releases.md) | Toolkit version, manual changelog and manifest-only source archives |
+| [12 — Named PKI workspaces](12-named-pki.md) | Shared sources and isolated authority state |
 | [Guides](guides/README.md) | English/French usage and recovery procedures |
 
 ## How to use this specification
@@ -40,5 +43,3 @@ Validation results qualify only the platform and scenarios listed in chapter 10.
 A future implementation must not turn a partial failure into an implicit retry or
 assume an untested behavior is guaranteed. Profile fragments in `../profiles/`
 and regression fixtures supply executable policy and acceptance evidence.
-
-[12 — Named PKI workspaces](12-named-pki.md) — shared sources and isolated authority state.

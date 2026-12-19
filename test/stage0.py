@@ -35,11 +35,13 @@ class StageZero(unittest.TestCase):
         makefile = (self.seed / 'Makefile').read_text()
         targets = {int(n) for n in re.findall(r'^test-stage(\d+):', makefile, re.M)}
         self.assertEqual(set(suites), targets)
-        acceptance = (self.seed / 'specifications/10-acceptance-and-traceability.md').read_text()
-        current = acceptance.split('## Executable gates\n', 1)[1].split('\n## ', 1)[0]
-        rows = re.findall(r'^\| make test-stage(\d+) \| (\d+) \|', current, re.M)
-        self.assertEqual(len(rows), len(suites))
-        self.assertEqual({int(stage): int(count) for stage, count in rows}, suites)
+        for name, heading in [('10-acceptance-and-traceability.md', 'Executable gates'),
+                              ('10-acceptance-and-traceability-fr.md', 'Contrôles exécutables')]:
+            acceptance = (self.seed / 'specifications' / name).read_text(encoding='utf-8')
+            current = acceptance.split(f'## {heading}\n', 1)[1].split('\n## ', 1)[0]
+            rows = re.findall(r'^\| make test-stage(\d+) \| (\d+) \|', current, re.M)
+            self.assertEqual(len(rows), len(suites), name)
+            self.assertEqual({int(stage): int(count) for stage, count in rows}, suites, name)
         for name in ['README.md', 'README-fr.md', 'test/README.md']:
             blocks = re.findall(r'```sh\n(.*?)```', (self.seed / name).read_text(), re.S)
             commands = next(block for block in blocks if 'make test-stage0' in block)

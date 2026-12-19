@@ -1,5 +1,7 @@
 # Reprise après interruption
 
+[English](recovery-en.md)
+
 ## Après une coupure ou une erreur de persistance
 
 Python 3.8+ est désormais requis à l’exécution. Avant toute modification de la
@@ -33,8 +35,8 @@ La PKI active doit rester sur un seul système de fichiers local, sans écrivain
 externe. Stockage réseau ou synchronisé, caches matériels ne respectant pas les
 barrières et destruction du support ne sont pas couverts.
 
-Le [contrat de fiabilité](../08-architecture-and-reliability.md) précise les limites
-de validation et de persistance. La [publication](../07-lifecycle-and-migration.md)
+Le [contrat de fiabilité](../08-architecture-and-reliability-fr.md) précise les limites
+de validation et de persistance. La [publication](../07-lifecycle-and-migration-fr.md)
 définit séparément les reprises de CRL.
 
 ## Reprise automatique d’une installation vérifiée

@@ -1,5 +1,7 @@
 # Recovery procedures
 
+[Français](recovery-fr.md)
+
 The [reliability contract](../08-architecture-and-reliability.md) defines commit
 boundaries; [publication](../07-lifecycle-and-migration.md) defines CRL retries.
 
