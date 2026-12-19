@@ -159,10 +159,10 @@ documentées, y compris le comportement particulier d’un ROOT_PATHLEN vide.
 | `KEY_EDDSA` | Ed25519 | Variante lorsque EdDSA générique est sélectionné |
 | `DAYS` | selon l’opération | Durée de vie demandée du certificat |
 | `ROOT_PATHLEN` | 1 | Contrainte de la racine ; explicitement vide, elle est omise ; 0 bloque l’émission d’intermédiaires et de certificats finaux |
-| `ROOT_CNF` | root/openssl.cnf | Chemin de configuration du générateur racine uniquement |
+| `ROOT_CNF` | root/openssl.cnf | Entrée du générateur racine, créée si elle manque et installée sous root/openssl.cnf, seule politique lue par les autres commandes. Un fichier invalide, ou différent d’une politique déjà installée, est refusé |
 | `OPENSSL` | openssl | Exécutable du backend, transmis littéralement par l’environnement |
 | `CERTNIFY_PROFILES_DIR` | workspace/profiles | Répertoire source des fragments |
-| `QUIET_OPENSSL` | 1 pour l’émission et la révocation publiques | Masque certaines sorties du backend ; les messages du toolkit restent |
+| `QUIET_OPENSSL` | 1 pour l’émission et la révocation publiques | Masque les sorties normales du backend ; les messages du toolkit et la sortie d’erreur d’une commande en échec restent |
 | `DEBUG` | 0 | Traces supplémentaires dans les scripts qui le prennent en charge |
 | `LOCK_TIMEOUT` | 30 secondes | Attente du verrou partagé de l’espace de travail |
 

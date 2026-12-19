@@ -59,7 +59,8 @@
 #
 # === File Layout ===
 # PKI                   Named workspace selector (certnify-<slug>); omit for legacy layout
-# ROOT_CNF              Configuration within the selected workspace (default: root/openssl.cnf)
+# ROOT_CNF              Input configuration within the workspace, created if missing and
+#                       installed as root/openssl.cnf (default: root/openssl.cnf)
 #
 # === Behavior & Safety Rules ===
 # - If an existing root certificate is found:
@@ -166,14 +167,31 @@ fi
 # ---- Layout & CNF ----
 cd "$ROOT_DIR"
 acquire_lock "root-ca"
-ensure_root_layout "root"
-
 ROOT_ABS="$(pwd)/root"
-ROOT_CNF="${ROOT_CNF:-$ROOT_DIR/root/openssl.cnf}"
-ROOT_CNF="$(data_path "$ROOT_CNF")"
+ROOT_POLICY="$ROOT_ABS/openssl.cnf"
+ROOT_CNF="$(data_path "${ROOT_CNF:-$ROOT_POLICY}")"
+check_root_policy() {
+  PKI_CONFIG_BASE="$ROOT_ABS" LC_ALL=C awk -f "$CERTNIFY_SOURCE_DIR/bin/pki-config.awk" "$ROOT_CNF" >/dev/null \
+    && validate_policy_config "$ROOT_CNF" "$ROOT_ABS" || die "Invalid root configuration: $ROOT_CNF"
+}
+# ROOT_CNF is an input: every other command reads only root/openssl.cnf. Refuse an
+# unusable or conflicting file before creating the authority.
+if [[ "$ROOT_CNF" != "$ROOT_POLICY" && -e "$ROOT_CNF" ]]; then
+  check_root_policy
+  [[ ! -e "$ROOT_POLICY" ]] || cmp -s "$ROOT_CNF" "$ROOT_POLICY" \
+    || die "ROOT_CNF differs from the installed root/openssl.cnf; review and edit the installed policy explicitly"
+elif [[ "$ROOT_CNF" != "$ROOT_POLICY" && -e "$ROOT_POLICY" ]]; then
+  die "Root policy already installed: $ROOT_POLICY; ROOT_CNF must be omitted or identical"
+fi
+ensure_root_layout "root"
 mkdir -p "$(dirname "$ROOT_CNF")"
 
 create_root_openssl_cnf_if_missing "$ROOT_CNF" "$ROOT_ABS" "$DAYS" "${ROOT_PATHLEN:-}"
+if [[ "$ROOT_CNF" != "$ROOT_POLICY" && ! -e "$ROOT_POLICY" ]]; then
+  check_root_policy
+  staged_install "$ROOT_CNF" "$ROOT_POLICY" 600
+  info "Installed root policy: $ROOT_POLICY"
+fi
 info "Using OpenSSL CNF: $ROOT_CNF"
 
 # ---- Protect existing root (DN + key match) ----
@@ -185,7 +203,7 @@ if [[ -s "$EXISTING_CRT" ]]; then
     || die "Certificat root existant illisible/corrompu: $EXISTING_CRT"
 
   existing_dn="$("$OPENSSL" x509 -in "$EXISTING_CRT" -noout -subject -nameopt RFC2253,utf8,-esc_msb \
-                | sed -n 's/^subject=\s*//;p')"
+                | sed -n 's/^subject=[[:space:]]*//;p')"
   requested_dn="$(canonical_dn_rfc2253)"
 
   if [[ "$existing_dn" != "$requested_dn" ]]; then
@@ -248,23 +266,10 @@ if [[ ! -s "$CRT_PATH" ]]; then
     *) ;;
   esac
 
-  if [[ "$QUIET_OPENSSL" == "1" ]]; then
-    if [[ "$use_sha256" == "1" ]]; then
-      "$OPENSSL" req -utf8 -batch -config "$REQ_CNF" -key "$KEY_PATH" -new -x509 \
-        -sha256 -extensions v3_ca -days "$DAYS" -out "$ROOT_STAGED_CERT" >/dev/null 2>&1
-    else
-      "$OPENSSL" req -utf8 -batch -config "$REQ_CNF" -key "$KEY_PATH" -new -x509 \
-        -extensions v3_ca -days "$DAYS" -out "$ROOT_STAGED_CERT" >/dev/null 2>&1
-    fi
-  else
-    if [[ "$use_sha256" == "1" ]]; then
-      "$OPENSSL" req -utf8 -batch -config "$REQ_CNF" -key "$KEY_PATH" -new -x509 \
-        -sha256 -extensions v3_ca -days "$DAYS" -out "$ROOT_STAGED_CERT"
-    else
-      "$OPENSSL" req -utf8 -batch -config "$REQ_CNF" -key "$KEY_PATH" -new -x509 \
-        -extensions v3_ca -days "$DAYS" -out "$ROOT_STAGED_CERT"
-    fi
-  fi
+  digest_args=()
+  [[ "$use_sha256" != "1" ]] || digest_args=(-sha256)
+  run_quiet "$OPENSSL" req -utf8 -batch -config "$REQ_CNF" -key "$KEY_PATH" -new -x509 \
+    ${digest_args[@]+"${digest_args[@]}"} -extensions v3_ca -days "$DAYS" -out "$ROOT_STAGED_CERT"
   check_pair "$ROOT_STAGED_CERT" "$KEY_PATH"
   "$OPENSSL" verify -auth_level 2 -CAfile "$ROOT_STAGED_CERT" "$ROOT_STAGED_CERT" >/dev/null
   staged_install "$ROOT_STAGED_CERT" "$CRT_PATH"
@@ -275,7 +280,7 @@ if [[ ! -s "$CRT_PATH" ]]; then
   # Fingerprint, SKI, SPKI (info)
   fp="$("$OPENSSL" x509 -in "$CRT_PATH" -noout -fingerprint -sha256 | sed 's/^.*=//')"
   ski="$("$OPENSSL" x509 -in "$CRT_PATH" -noout -ext subjectKeyIdentifier \
-      | sed -n '1,/Subject Key Identifier/d; 1{s/[[:space:]]//g; p;}')"
+      | sed -n '2s/[[:space:]]//gp')"
   spki="$(pubkey_sha256_b64 "$CRT_PATH" cert)"
   info "Root CA SHA256 Fingerprint: $fp"
   [[ -n "$ski"  ]] && info "Root CA SKI: $ski"
@@ -337,7 +342,7 @@ if [[ ! -s "$CRT_PATH" ]]; then
 
     # DN/Issuer/SERIAL (self-signed → issuer = subject)
     dn_rfc2253="$("$OPENSSL" x509 -in "$CRT_PATH" -noout -subject -nameopt RFC2253 2>/dev/null | sed 's/^subject=//')"
-    serial_hex="$("$OPENSSL" x509 -in "$CRT_PATH" -noout -serial 2>/dev/null | sed 's/^serial=//I' | tr '[:lower:]' '[:upper:]')"
+    serial_hex="$("$OPENSSL" x509 -in "$CRT_PATH" -noout -serial 2>/dev/null | sed 's/^serial=//' | tr '[:lower:]' '[:upper:]')"
     pathlen_val="${ROOT_PATHLEN:-}"
     if [[ -z "$pathlen_val" ]]; then
       pathlen_val="$( "$OPENSSL" x509 -in "$CRT_PATH" -text -noout 2>/dev/null \

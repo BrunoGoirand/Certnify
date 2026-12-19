@@ -209,6 +209,7 @@ if [[ "$REISSUE_MODE" == preserve && -z "${ISSUE_CMD:-}" ]]; then
 fi
 release_locks
 total=0; ok=0; ko=0; planned=0; completed=0
+selected_rows="$(awk 'END {print NR}' "$PARSED_INPUT")"
 
 while IFS=$'\x1F' read -r serial expires cn source_id; do
   total=$((total + 1))
@@ -250,12 +251,13 @@ while IFS=$'\x1F' read -r serial expires cn source_id; do
   release_locks
 
   rc=0
+  # Commands must not inherit the plan as standard input and consume its rows.
   if [[ -n "${ISSUE_CMD:-}" ]]; then
-    CN="$cn" SERIAL="$serial" EXPIRES="$expires" INT_DIR="$ACTIVE_DIR" bash -c "$ISSUE_CMD" || rc=$?
+    CN="$cn" SERIAL="$serial" EXPIRES="$expires" INT_DIR="$ACTIVE_DIR" bash -c "$ISSUE_CMD" </dev/null || rc=$?
   elif [[ "$REISSUE_MODE" == preserve ]]; then
     CN="$cn" SERIAL="$serial" EXPIRES="$expires" INT_DIR="$ACTIVE_DIR" \
       CERTNIFY_MIGRATION_SOURCE="$LEGACY_DIR" CERTNIFY_SOURCE_ID="$source_id" \
-      DAYS="${DAYS:-$DEFAULT_DAYS}" "$ISSUE_SCRIPT" || rc=$?
+      DAYS="${DAYS:-$DEFAULT_DAYS}" "$ISSUE_SCRIPT" </dev/null || rc=$?
   else
     row_san=""
     case "$KIND" in
@@ -263,7 +265,7 @@ while IFS=$'\x1F' read -r serial expires cn source_id; do
       auth|user|smime) [[ "$cn" != *@* ]] || row_san="email:$cn" ;;
     esac
     CN="$cn" SERIAL="$serial" EXPIRES="$expires" INT_DIR="$ACTIVE_DIR" \
-      SAN="$row_san" DAYS="${DAYS:-$DEFAULT_DAYS}" "$ISSUE_SCRIPT" || rc=$?
+      SAN="$row_san" DAYS="${DAYS:-$DEFAULT_DAYS}" "$ISSUE_SCRIPT" </dev/null || rc=$?
   fi
   pki_begin
   trap 'rc=$?; rm -f "$PARSED_INPUT" "${source_plan:-}"; pki_exit "$rc"' EXIT
@@ -283,4 +285,5 @@ while IFS=$'\x1F' read -r serial expires cn source_id; do
 done < "$PARSED_INPUT"
 
 info "Batch result: total=$total completed=$ok already_completed=$completed planned=$planned failed=$ko"
+[[ "$total" == "$selected_rows" ]] || die "Incomplete batch: processed $total of $selected_rows selected rows"
 [[ "$ko" == 0 ]]

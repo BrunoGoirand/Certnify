@@ -263,7 +263,7 @@ fi
 # Auto-detect if the previous canonical intermediate cert is revoked in ROOT
 intm_revoked_auto=0
 if [[ -f "$CANON_CERT" && -f "$ROOT_INDEX" ]]; then
-  prev_serial="$("$OPENSSL" x509 -in "$CANON_CERT" -noout -serial 2>/dev/null | sed 's/^serial=//I' | tr '[:lower:]' '[:upper:]' || true)"
+  prev_serial="$("$OPENSSL" x509 -in "$CANON_CERT" -noout -serial 2>/dev/null | sed 's/^serial=//' | tr '[:lower:]' '[:upper:]' || true)"
   if [[ -n "$prev_serial" ]]; then
     if awk -F'\t' -v s="$prev_serial" '$1=="R" && $4==s {found=1} END{exit(!found)}' "$ROOT_INDEX"; then
       intm_revoked_auto=1
@@ -384,11 +384,7 @@ render_req_cnf_with_dn "$INT_CNF" "$REQ_CNF" "$C" "$O" "$OU" "$CN"
 # ---------------------------
 CSR_PATH="$INT_DIR/csr/ca.csr.pem"
 info "Creating CSR for intermediate CN='${CN}' (DN: C='${C}' O='${O}' OU='${OU}')…"
-if [[ "$QUIET_OPENSSL" == "1" ]]; then
-  "$OPENSSL" req -utf8 -new -sha256 -config "$REQ_CNF" -key "$KEY_PATH" -out "$CSR_PATH" >/dev/null 2>&1
-else
-  "$OPENSSL" req -utf8 -new -sha256 -config "$REQ_CNF" -key "$KEY_PATH" -out "$CSR_PATH"
-fi
+run_quiet "$OPENSSL" req -utf8 -new -sha256 -config "$REQ_CNF" -key "$KEY_PATH" -out "$CSR_PATH"
 
 # ---------------------------
 # Sign intermediate with root (v3_intermediate_ca) into a temp file
@@ -397,26 +393,17 @@ ensure_serial_monotonic root
 TMPCRT="$(mktemp "$INT_DIR/certs/.tmp.XXXXXX")"
 recovery_signing root "$TMPCRT"
 info "Signing intermediate with root for ${DAYS} days (extensions: v3_intermediate_ca)…"
-if [[ "$QUIET_OPENSSL" == "1" ]]; then
-  "$OPENSSL" ca -batch \
-    -config "$ROOT_CNF" \
-    -extensions v3_intermediate_ca \
-    -startdate "$ISSUE_NOT_BEFORE" -enddate "$ISSUE_NOT_AFTER" -notext -md sha256 \
-    -in "$CSR_PATH" \
-    -out "$TMPCRT" >/dev/null 2>&1
-else
-  "$OPENSSL" ca -batch \
-    -config "$ROOT_CNF" \
-    -extensions v3_intermediate_ca \
-    -startdate "$ISSUE_NOT_BEFORE" -enddate "$ISSUE_NOT_AFTER" -notext -md sha256 \
-    -in "$CSR_PATH" \
-    -out "$TMPCRT"
-fi
+run_quiet "$OPENSSL" ca -batch \
+  -config "$ROOT_CNF" \
+  -extensions v3_intermediate_ca \
+  -startdate "$ISSUE_NOT_BEFORE" -enddate "$ISSUE_NOT_AFTER" -notext -md sha256 \
+  -in "$CSR_PATH" \
+  -out "$TMPCRT"
 
 # ---------------------------
 # Read actual serial and fix ROOT index.txt filename=unknown on 'V'
 # ---------------------------
-#SERIAL_HEX_ACTUAL="$("$OPENSSL" x509 -in "$TMPCRT" -noout -serial 2>/dev/null | sed 's/^serial=//I' || true)"
+#SERIAL_HEX_ACTUAL="$("$OPENSSL" x509 -in "$TMPCRT" -noout -serial 2>/dev/null | sed 's/^serial=//' || true)"
 SERIAL_HEX_ACTUAL="$("$OPENSSL" x509 -in "$TMPCRT" -noout -serial 2>/dev/null \
   | tr '[:upper:]' '[:lower:]' | sed 's/^serial=//')"
 SERIAL_HEX_ACTUAL="$(printf '%s' "$SERIAL_HEX_ACTUAL" | tr '[:lower:]' '[:upper:]')"
@@ -520,7 +507,7 @@ info "Metadata written: $INT_META"
 # Persist the current intermediate serial for tooling
 # ---------------------------
 INT_SERIAL_FILE="$INT_DIR/serial.last"
-INT_SERIAL_CUR="$("$OPENSSL" x509 -in "$CANON_CERT" -noout -serial 2>/dev/null | sed 's/^serial=//I' | tr '[:lower:]' '[:upper:]')"
+INT_SERIAL_CUR="$("$OPENSSL" x509 -in "$CANON_CERT" -noout -serial 2>/dev/null | sed 's/^serial=//' | tr '[:lower:]' '[:upper:]')"
 [[ -n "$INT_SERIAL_CUR" ]] && printf '%s\n' "$INT_SERIAL_CUR" > "$INT_SERIAL_FILE"
 dbg "Persisted current intermediate serial to: $INT_SERIAL_FILE"
 

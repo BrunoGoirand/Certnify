@@ -45,7 +45,7 @@ dbg(){ [[ "$DEBUG" == "1" ]] && echo "[DBG ] $*" >&2 || true; }
 safe(){ local s="$1"; s="${s//[^A-Za-z0-9._-]/_}"; while [[ "$s" == *"__"* ]]; do s="${s//__/_}"; done; s="${s##_}"; s="${s%%_}"; echo "$s"; }
 ossl(){
   if [[ "$DRY_RUN" == "1" ]]; then echo "[DRY] $OPENSSL $*"; return 0; fi
-  if [[ "$QUIET_OPENSSL" == "1" ]]; then "$OPENSSL" "$@" >/dev/null 2>&1; else "$OPENSSL" "$@"; fi
+  run_quiet "$OPENSSL" "$@"
 }
 
 # --- Resolve intermediate (INT_DIR > KIND) ---

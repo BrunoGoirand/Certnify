@@ -134,6 +134,7 @@ with migration guidance. Inserting inventory text into arbitrary shell quoting
 could execute it as code. Custom commands must honor the destination/issuer and
 must return nonzero on failure. Their zero exit status is a command outcome,
 not independent proof that they issued a certificate or preserved its policy.
+Issuance commands receive an empty standard input, never the inventory.
 
 ## Per-item results and retry protection
 
@@ -141,6 +142,7 @@ Each selected row reports `[ITEM]` with serial and a status: `planned`,
 `completed`, `already_completed`, `failed`, or `needs_review`. The final summary
 counts rows in each category. A required failure or unresolved previous attempt
 returns nonzero. A row failure does not prevent remaining rows from being tried.
+A batch that processed fewer rows than it selected also fails.
 An empty inventory returns success with zero counts. `DRY_RUN=1` reports planned
 rows and runs no issuance command or receipt write.
 

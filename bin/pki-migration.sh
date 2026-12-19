@@ -92,10 +92,10 @@ migration_load() {
   EXT_SECTION_USER_SET=1
   select_leaf_policy "$KEY_ALG"
   FORCE_NEW_KEY=rotate
-  # cn-only migration: SANs are not preserved. Warn if the caller has supplied
-  # SAN variables so the loss is explicit rather than silent.
+  # SANs are copied from the source certificate. Warn if the caller has supplied
+  # SAN variables so that ignoring them is explicit rather than silent.
   if [[ -n "${SAN:-}${SAN_DNS:-}${SAN_IP:-}${SAN_EMAIL:-}${SAN_URI:-}" ]]; then
-    warn "CN-only migration: caller-supplied SAN variables are ignored (SANs are not preserved in cn-only mode)"
+    warn "Preserving migration: caller-supplied SAN variables are ignored; SANs come from the source certificate"
   fi
   SAN=''; SAN_DNS=''; SAN_IP=''; SAN_EMAIL=''; SAN_URI=''
 }

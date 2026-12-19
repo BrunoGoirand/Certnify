@@ -10,7 +10,9 @@ import os
 from pathlib import Path
 import shlex
 import shutil
+import signal
 import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -120,6 +122,23 @@ class Barriers(unittest.TestCase):
         self.assertTrue(self.store.error.exists())
         with self.assertRaisesRegex(ValueError, 'manual review'):
             self.store.finish()
+
+    def test_interruption_during_admission_leaves_no_fence(self):
+        real_sync = durable.sync_path
+        for number in (signal.SIGINT, signal.SIGTERM):
+            with self.subTest(signal=number):
+                def interrupt(path, **kwargs):
+                    real_sync(path, **kwargs)
+                    if path == self.store.fence:
+                        os.kill(os.getpid(), number)
+                previous = signal.getsignal(number)
+                with patch.object(durable, 'sync_path', side_effect=interrupt):
+                    with self.assertRaises(KeyboardInterrupt):
+                        self.store.begin('123')
+                self.assertFalse(self.store.fence.exists())
+                self.assertFalse(self.store.error.exists())
+                self.assertEqual(previous, signal.getsignal(number))
+        self.store.begin('123')
 
 
 class Integration(unittest.TestCase):
@@ -238,6 +257,28 @@ fi''')
         self.make('root', 'CN=Durable Root', OPENSSL=wrapper)
         self.assertTrue((self.work / 'observed-fence').exists())
         self.assertFalse((self.work / '.recovery/power-loss').exists())
+
+    def test_signal_during_admission_stops_without_fence(self):
+        self.setup_ca()
+        shims = self.work / 'shims'
+        shims.mkdir()
+        shim = shims / 'python3'
+        # The shell receives the signal after the helper has admitted the intent.
+        shim.write_text('#!/bin/bash\n' + shlex.quote(sys.executable) + ' "$@" || exit\n'
+                        'if [[ "$*" == *"pki-durable.py begin "* ]]; then kill -$FIXTURE_SIGNAL "${!#}"; fi\n')
+        shim.chmod(0o700)
+        before = snapshot(self.work / 'intm-web-ca')
+        for name, status in (('INT', 130), ('TERM', 143)):
+            with self.subTest(signal=name):
+                env = dict(self.env, KIND='web', CN='interrupted.example', FIXTURE_SIGNAL=name,
+                           PATH=str(shims) + os.pathsep + self.env['PATH'])
+                result = subprocess.run(['bash', 'bin/gen-server.sh'], cwd=self.work, env=env,
+                                        capture_output=True, text=True, timeout=60)
+                self.assertEqual(result.returncode, status, result.stdout + result.stderr)
+                self.assertFalse((self.work / '.recovery/power-loss').exists())
+                self.assertFalse((self.work / '.locks/root-ca.lock').exists())
+                self.assertEqual(before, snapshot(self.work / 'intm-web-ca'))
+        self.make('server', 'CN=after.example')
 
     def test_operational_paths_cannot_use_persistence_exclusions(self):
         for path in ('.git/ca.cnf', '.locks/ca.cnf', 'profiles/root/base.cnf',

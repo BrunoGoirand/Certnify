@@ -88,6 +88,22 @@ class Recovery(unittest.TestCase):
         serials = [row.split('\t')[3] for row in (self.ca / 'index.txt').read_text().splitlines()]
         self.assertEqual(serials, ['1000', '1001'])
 
+    def test_quiet_mode_reports_backend_errors_only_on_failure(self):
+        signing = 'if [[ "$1" == ca && " $* " == *" -in "* ]]; then echo "fixture refusal" >&2; %s fi'
+        result = self.make('server', 'CN=quiet.example', OPENSSL=self.wrapper(signing % ''))
+        self.assertNotIn('fixture refusal', result.stderr)
+        for match, args in [('*"/private/.key."*', ('server', 'CN=key.example')),
+                            ('*" -revoke "*', ('revoke', 'KIND=web', 'CN=quiet.example')),
+                            ('*" -revoke "*', ('revoke-intermediate', 'KIND=web'))]:
+            with self.subTest(args=args):
+                body = 'if [[ " $* " == %s && "$1" =~ ^(genpkey|ca)$ ]]; then echo "fixture refusal" >&2; exit 78; fi' % match
+                result = self.make(*args, success=False, OPENSSL=self.wrapper(body))
+                self.assertIn('fixture refusal', result.stderr)
+                if (self.work / '.recovery/pending').exists(): self.acknowledge()
+        result = self.make('server', 'CN=sign.example', success=False, OPENSSL=self.wrapper(signing % 'exit 78;'))
+        self.assertIn('fixture refusal', result.stderr)
+        self.assertIn('Recovery required', result.stderr)
+
     def test_leaf_rekey_failure_preserves_old_pair(self):
         self.make('server', 'CN=rekey.example')
         old_key = (self.ca / 'private/rekey.example.key.pem').read_bytes()

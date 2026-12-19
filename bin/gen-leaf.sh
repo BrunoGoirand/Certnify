@@ -373,7 +373,7 @@ if [[ -f "$INT_DISABLED_FLAG" && "${ALLOW_SIGN_WITH_REVOKED_INT:-0}" != "1" ]]; 
 fi
 
 # 2) Check root DB for this intermediate's serial marked as revoked
-INT_SERIAL_HEX="$("$OPENSSL" x509 -in "$INT_CA_CERT" -noout -serial 2>/dev/null | sed 's/^serial=//I' | tr '[:lower:]' '[:upper:]')"
+INT_SERIAL_HEX="$("$OPENSSL" x509 -in "$INT_CA_CERT" -noout -serial 2>/dev/null | sed 's/^serial=//' | tr '[:lower:]' '[:upper:]')"
 ROOT_INDEX="$ROOT_DIR/root/index.txt"
 if [[ -n "$INT_SERIAL_HEX" && -f "$ROOT_INDEX" ]]; then
   INT_STATUS_IN_ROOT="$(awk -v s="$INT_SERIAL_HEX" 'BEGIN{FS=OFS="\t"} $4==s{print $1; exit}' "$ROOT_INDEX" || true)"
@@ -420,11 +420,7 @@ PKI_RECORD_COUNTER="$(cat "$INT_DIR/serial")" pki_records serial "$INT_DIR/index
 
 # Keep the index up-to-date (marks expired entries as 'E')
 if [[ "$AUTO_UPDATEDB" == "1" ]]; then
-  if [[ "$QUIET_OPENSSL" == "1" ]]; then
-    "$OPENSSL" ca -config "$INT_CNF" -updatedb >/dev/null 2>&1 || die "updatedb failed before issuance; inspect index state"
-  else
-    "$OPENSSL" ca -config "$INT_CNF" -updatedb || die "updatedb failed before issuance; inspect index state"
-  fi
+  run_quiet "$OPENSSL" ca -config "$INT_CNF" -updatedb || die "updatedb failed before issuance; inspect index state"
 fi
 
 # Optionally refresh the intermediate CRL (does not affect duplicate logic)
@@ -523,14 +519,8 @@ else
 fi
 if [[ -n "${CERTNIFY_MIGRATION_SOURCE:-}" ]]; then
   migration_request "$KEY_PATH" "$CSR_PATH"
-elif [[ "$QUIET_OPENSSL" == "1" ]]; then
-  "$OPENSSL" req -utf8 -new -sha256 \
-    -config "$REQ_CNF_DN" \
-    ${SAN_DNS:+-reqexts certnify_request_san} ${SAN_IP:+-reqexts certnify_request_san} ${SAN_EMAIL:+-reqexts certnify_request_san} ${SAN_URI:+-reqexts certnify_request_san} \
-    -key "$KEY_PATH" \
-    -out "$CSR_PATH" >/dev/null 2>&1
 else
-  "$OPENSSL" req -utf8 -new -sha256 \
+  run_quiet "$OPENSSL" req -utf8 -new -sha256 \
     -config "$REQ_CNF_DN" \
     ${SAN_DNS:+-reqexts certnify_request_san} ${SAN_IP:+-reqexts certnify_request_san} ${SAN_EMAIL:+-reqexts certnify_request_san} ${SAN_URI:+-reqexts certnify_request_san} \
     -key "$KEY_PATH" \
@@ -593,27 +583,18 @@ fi
 TMPCRT="$(mktemp "$INT_DIR/certs/.tmp.XXXXXX")"
 recovery_signing "$INT_DIR" "$TMPCRT"
 info "Signing leaf via intermediate '$INT_DIR' for ${DAYS} days (extensions: ${EXT_SECTION})…"
-if [[ "$QUIET_OPENSSL" == "1" ]]; then
-  "$OPENSSL" ca -batch ${MIGRATION_CA_ARGS[@]+"${MIGRATION_CA_ARGS[@]}"} \
-    -config "$INT_CNF" \
-    -extensions "$EXT_SECTION" \
-    -startdate "$ISSUE_NOT_BEFORE" -enddate "$ISSUE_NOT_AFTER" -notext -md sha256 \
-    -in "$CSR_PATH" \
-    -out "$TMPCRT" >/dev/null 2>&1
-else
-  "$OPENSSL" ca -batch ${MIGRATION_CA_ARGS[@]+"${MIGRATION_CA_ARGS[@]}"} \
-    -config "$INT_CNF" \
-    -extensions "$EXT_SECTION" \
-    -startdate "$ISSUE_NOT_BEFORE" -enddate "$ISSUE_NOT_AFTER" -notext -md sha256 \
-    -in "$CSR_PATH" \
-    -out "$TMPCRT"
-fi
+run_quiet "$OPENSSL" ca -batch ${MIGRATION_CA_ARGS[@]+"${MIGRATION_CA_ARGS[@]}"} \
+  -config "$INT_CNF" \
+  -extensions "$EXT_SECTION" \
+  -startdate "$ISSUE_NOT_BEFORE" -enddate "$ISSUE_NOT_AFTER" -notext -md sha256 \
+  -in "$CSR_PATH" \
+  -out "$TMPCRT"
 
 # Verify the signed result as well; a mismatch retains the recovery fence.
 assert_certificate_issuance_kind "$TMPCRT" "$INT_DIR"
 
 # ---- Read actual serial and fix INTERMEDIATE index.txt filename=unknown ----
-SERIAL_HEX_ACTUAL="$("$OPENSSL" x509 -in "$TMPCRT" -noout -serial 2>/dev/null | sed 's/^serial=//I' || true)"
+SERIAL_HEX_ACTUAL="$("$OPENSSL" x509 -in "$TMPCRT" -noout -serial 2>/dev/null | sed 's/^serial=//' || true)"
 if [[ -z "$SERIAL_HEX_ACTUAL" ]]; then
   SERIAL_HEX_ACTUAL="$(openssl_serial "$TMPCRT" || true)"
 fi

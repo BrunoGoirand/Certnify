@@ -142,14 +142,16 @@ des indications de migration. Insérer le texte de l’inventaire dans des guill
 arbitraires pourrait l’exécuter comme du code. Les commandes personnalisées doivent respecter
 la destination et l’émetteur et renvoyer un code non nul en cas d’échec. Leur code de sortie
 nul est le résultat d’une commande, pas une preuve indépendante qu’elles ont émis un certificat
-ou préservé sa politique.
+ou préservé sa politique. Les commandes d’émission reçoivent une entrée standard vide, jamais
+l’inventaire.
 
 ## Résultats par élément et protection des nouvelles tentatives
 
 Chaque ligne sélectionnée produit un `[ITEM]` avec son numéro de série et un statut :
 `planned`, `completed`, `already_completed`, `failed` ou `needs_review`. Le résumé final compte
 les lignes de chaque catégorie. Un échec requis ou une tentative précédente non résolue renvoie
-un code non nul. L’échec d’une ligne n’empêche pas d’essayer les suivantes. Un inventaire vide
+un code non nul. L’échec d’une ligne n’empêche pas d’essayer les suivantes. Un lot
+qui a traité moins de lignes qu’il n’en a sélectionné échoue aussi. Un inventaire vide
 renvoie un succès avec des compteurs nuls. `DRY_RUN=1` indique les lignes prévues et n’exécute
 aucune commande d’émission ni écriture de reçu.
 
