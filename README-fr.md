@@ -31,7 +31,7 @@ source explicite est inclus. Voir le [guide de versionnement et de préparation 
 ## Fonctionnalités et périmètre
 
 - **Quantum-Safe par défaut** : Signatures natives NIST FIPS 204 ML-DSA-65 pour la racine, les intermédiaires et les feuilles.
-- **Suite PQC & Classique complète** : ML-DSA-44/65/87, NIST FIPS 205 SLH-DSA (signatures à base de hachage), NIST FIPS 203 ML-KEM, ainsi que les clés classiques RSA, EC (P-256/384/521) et EdDSA (Ed25519/Ed448) ; profils adaptés à la clé réelle.
+- **Suite PQC & Classique complète** : ML-DSA-44/65/87, NIST FIPS 205 SLH-DSA (signatures à base de hachage), ainsi que les clés classiques RSA, EC (P-256/384/521) et EdDSA (Ed25519/Ed448) ; profils adaptés à la clé réelle.
 - SAN DNS, IP, email et URI, avec validation explicite et valeurs par défaut définies.
 - Intermédiaires `web`, `auth`, `code`, `smime` et `archive`, et autorités personnalisées.
 - Sélection exacte par CN, protection contre les doublons actifs et conservation des générations d’émetteur.

@@ -176,6 +176,22 @@ class Policy(unittest.TestCase):
             self.assertIn('Digital Signature', cert_text)
             self.assertNotIn('Key Encipherment', cert_text)
 
+    def test_ml_kem_is_rejected_for_signing_keys_without_mutation(self):
+        fresh = Path(self.temp.name) / 'fresh'
+        copy_sources(SOURCE, fresh)
+        for empty in ('.locks', '.recovery'):  # Created empty by any admitted command.
+            (fresh / empty).mkdir(mode=0o700)
+        for work, args in [(fresh, ('root', 'CN=KEM Root')), (self.work, ('int-auth', 'CN=KEM Auth')),
+                           (self.work, ('int-web', 'CN=Policy Web', 'ROTATE_KEY=1')),
+                           (self.work, ('rollover-web', 'INT_CN=KEM Web')),
+                           (self.work, ('server', 'CN=kem.example'))]:
+            with self.subTest(args=args):
+                self.work = work
+                before = snapshot(work)
+                result = self.make(*args, 'KEY_ALG=ML-KEM-768', success=False)
+                self.assertIn('cannot sign', result.stderr)
+                self.assertEqual(before, snapshot(work))
+
     def test_explicit_sans_and_invalid_inputs(self):
         self.make('server', 'CN=cn.example', 'SAN_DNS=other.example', 'SAN_IP=2001:db8::1,127.0.0.1', 'SAN_URI=spiffe://service/path,urn:example:value')
         text = self.cert('intm-web-ca/certs/cn.example.cert.pem')

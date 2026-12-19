@@ -312,15 +312,19 @@ bind_leaf() {
 }
 
 backfill_bindings() {
-  local base="$1" serial leaf
+  local base="$1" serial leaf serials
   pki_records validate "$base/index.txt" >/dev/null
+  # A process substitution would hide a reader failure after a complete row and
+  # let callers move an authority whose history was only partially checked.
+  serials="$(awk -F '\t' '$1~/^[VRE]$/{print $4}' "$base/index.txt")" \
+    || die "Cannot read certificate history: $base/index.txt"
   while IFS= read -r serial; do
     [[ -n "$serial" ]] || continue
     leaf="$(authority_path "$base" "newcerts/$serial.pem")"
     [[ -f "$leaf" ]] || die "Missing certificate history before renewal: $leaf"
     resolve_leaf_issuer "$base" "$leaf"
     bind_leaf "$base" "$leaf" "$ISSUER_ID"
-  done < <(awk -F '\t' '$1~/^[VRE]$/{print $4}' "$base/index.txt")
+  done <<< "$serials"
 }
 
 normalize_ca_artifacts() {

@@ -5,7 +5,10 @@
 Rollover requires KIND, INT_CN and a usable workspace root. It operates on the
 canonical `intm-<kind>-ca` directory, not an alias; unused legacy options such as
 INT_DIR_NEW/MAKE_ALIAS do not select a second destination. It validates the old
-configuration/pair and backfills history before journaling the move. The moved
+configuration/pair, proves that the backend can generate and sign with a requested
+post-quantum algorithm (chapter 04), and backfills history before journaling the
+move. An interrupted index read stops the command with the active directory in
+place; it is never treated as the end of history. The moved
 configuration is rebound and validated at its new path; artifacts are normalized.
 The ordinary intermediate generator then creates the active authority under the
 same retained workspace lock. No leaf migration, revocation or CRL generation is

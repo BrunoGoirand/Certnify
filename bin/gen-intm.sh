@@ -184,6 +184,8 @@ if [[ "${FORCE_REUSE_KEY:-0}" == 1 && -s "$INT_DIR/private/ca.key.pem" ]]; then
   assert_private_key_policy "$INT_DIR/private/ca.key.pem"
 else
   check_key_generation_policy "$KEY_ALG" "$KEY_SIZE" "$KEY_CURVE"
+  # An existing key may be reused; its replacement is probed once decided below.
+  [[ -s "$INT_DIR/private/ca.key.pem" ]] || check_signing_capability "$KEY_ALG"
 fi
 
 # ---------------------------
@@ -306,7 +308,7 @@ if [[ -s "$KEY_PATH" ]]; then
           needs_rekey=1
         fi
         ;;
-      ML-DSA-44|ML-DSA-65|ML-DSA-87|SLH-DSA-*|ML-KEM-*)
+      ML-DSA-44|ML-DSA-65|ML-DSA-87|SLH-DSA-*)
         if [[ "$existing_alg" != "$want_alg" ]]; then
           needs_rekey=1
         fi
@@ -328,6 +330,7 @@ if [[ -s "$KEY_PATH" ]]; then
   fi
 
   if [[ "$needs_rekey" == "1" && "$FORCE_REUSE_KEY" != "1" ]]; then
+    check_signing_capability "$KEY_ALG"
     ts="$(date +%Y%m%d-%H%M%S)"
     backup="$INT_DIR/private/ca.key.$ts.$$.bak"
     authority_path "$INT_DIR" "$ROOT_DIR/$backup" >/dev/null

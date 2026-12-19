@@ -160,6 +160,7 @@ if [[ -s "$ROOT_DIR/root/private/ca.key.pem" ]]; then
   assert_private_key_policy "$ROOT_DIR/root/private/ca.key.pem"
 else
   check_key_generation_policy "$KEY_ALG" "$KEY_SIZE" "$KEY_CURVE"
+  check_signing_capability "$KEY_ALG"
 fi
 
 # ---- Layout & CNF ----
@@ -317,7 +318,7 @@ if [[ ! -s "$CRT_PATH" ]]; then
       *)       ;;
     esac
 
-    # Fallback depuis la clé si besoin
+    # Fall back to the key itself when the request omits a parameter
     if [[ -s "$KEY_PATH" ]]; then
       if [[ "$alg_lc" == "rsa" && -z "$meta_key_size" ]]; then
         meta_key_size="$("$OPENSSL" pkey -in "$KEY_PATH" -text -noout 2>/dev/null \
@@ -345,7 +346,7 @@ if [[ ! -s "$CRT_PATH" ]]; then
 
     {
       echo "CREATED_AT=$(date -u +%FT%TZ)"
-      echo "OPENSSL_VERSION=$($OPENSSL version)"
+      echo "OPENSSL_VERSION=$("$OPENSSL" version)"
       echo "DN=$dn_rfc2253"
       echo "ISSUER_DN=$dn_rfc2253"
       echo "ALG=$alg_raw"
