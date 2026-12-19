@@ -278,6 +278,7 @@ authority_path "$INT_DIR" "certs/${BASE_CN}.cert.pem" >/dev/null
 effective_alg="$KEY_ALG"
 if [[ -s "$KEY_PATH" && "$FORCE_NEW_KEY" == 0 ]]; then
   assert_private_key_policy "$KEY_PATH"; effective_alg="$DETECTED_KEY_ALG"
+  refuse_compromised_leaf_key "$INT_DIR" "$KEY_PATH"
 else
   check_key_generation_policy "$KEY_ALG" "$KEY_SIZE" "$KEY_CURVE"
 fi
@@ -497,6 +498,9 @@ if [[ ! -s "$KEY_PATH" || "${FORCE_NEW_KEY:-0}" == 1 ]]; then
   chmod 600 "$KEY_PATH" 2>/dev/null || true
 else
   info "Leaf private key already exists: $KEY_PATH (skip)"
+  # A verified plan (FORCE_NEW_KEY=1) installs the canonical CSR read-only. It is
+  # regenerated for a reused key; retained serial-named copies are not touched.
+  if [[ -f "$CSR_PATH" && ! -w "$CSR_PATH" ]]; then chmod 600 "$CSR_PATH"; fi
 fi
 
 inspect_private_key_metadata "$KEY_PATH"

@@ -337,7 +337,7 @@ process termination and mocked barriers do not satisfy that qualification.
 | make test-stage1 | 10 | Strict record parsing, serial arithmetic, CN selection, inventories |
 | make test-stage2 | 19 | Backend admission and executable paths with spaces, failed lock-owner writes, canonical paths, generations, concurrency, rollover/rollback, completed bootstrap and same-shell ownership/trap contracts |
 | make test-stage3 | 8 | Actual command adapters, batch outcomes/receipts, FILE/CHAIN |
-| make test-stage4 | 11 | Trust/CRL errors, idempotent revocation, read-only plans, failed refresh, root CRL display errors and empty/revoked lists |
+| make test-stage4 | 18 | Trust/CRL errors, idempotent revocation, key-compromise response, read-only plans, failed refresh, root CRL display errors and empty/revoked lists |
 | make test-stage5 | 16 | Effective classical key matrix, ML-DSA-65 default path, optional post-quantum algorithms, ML-KEM rejection, minimal email refusal, SANs, names, configuration completeness |
 | make test-stage6 | 18 | Interrupted commits and index reads, missing post-quantum signing capability, killed issuer, preserved replacements, publication resume, rollover generator ownership and cleanup handoff |
 | make test-stage7 | 13 | Audit A01–A06, state loss, Make transport, key strength, SAN equality and UTF-8 |
@@ -611,6 +611,7 @@ The existing accepted-version filter and runtime parsers are unchanged.
 | A36 | Required | Resume sealed installation after index/key/certificate interruption without signing or advancing counters; refuse changed/missing sources, key-alias target drift, expired validity and unsealed plans |
 | A37 | Required | Preview/apply offline workspace rebinding, including nested/historical authorities and internal absolute aliases; preserve state, reject unsafe configs, resume partial config/alias installation |
 | A38 | Required | Enforce authority-owned issuance categories on compiled profiles and signed leaves; reject category changes and incompatible preserving batches before mutation; retain a blocking journal after unexpected signed usage |
+| A39 | Required | After a compromise revocation, refuse silent reuse of the leaf key; revoke all unexpired intermediate certificates of the key, select a previous intermediate by serial, and fail when the response is not proven complete |
 
 ## Evidence limits
 
@@ -665,7 +666,7 @@ The root profile and all specification/guide files are explicit source-manifest 
 
 The shared helpers pki-state.sh, pki-records.awk, pki-policy.sh, pki-input.sh,
 pki-san.awk, pki-san-output.awk, pki-crl.sh, pki-crl-history.sh, pki-clean.sh,
-pki-validity.sh, pki-time.awk and pki-recovery.sh implement the contracts across
+pki-compromise.sh, pki-validity.sh, pki-time.awk and pki-recovery.sh implement the contracts across
 scripts.
 `bin/recovery.sh` implements the report/acknowledgment interface in chapter 08.
 

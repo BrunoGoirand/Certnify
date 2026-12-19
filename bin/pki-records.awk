@@ -117,6 +117,12 @@ BEGIN {
     if(mode=="remaining" && $1=="V" && ("t" expiry)>("t" now)) remaining++
     if(mode=="duplicates" && $1=="V" && ("t" expiry)>("t" now) && ("n" cn)==("n" wanted))
         output[++rows]=$4 US $5
+    # keyTime/CAkeyTime are OpenSSL's dated forms of the two compromise reasons.
+    if(mode=="compromised" && $1=="R" && ("n" cn)==("n" wanted) &&
+       (rev[2]=="keyCompromise" || rev[2]=="CACompromise" || rev[2]=="AACompromise" || rev[2]=="keyTime" || rev[2]=="CAkeyTime"))
+        output[++rows]=$4
+    if(mode=="unexpired" && ("t" expiry)>("t" now) && ($1=="V" || ($1=="R" && rev[2]=="certificateHold")))
+        output[++rows]=$4 US $1
     if(mode=="revoke" && ("n" cn)==("n" wanted)) {
         history[++hist]=$4
         if($1=="V" && ("t" expiry)>("t" now)) candidates[++matches]=$4

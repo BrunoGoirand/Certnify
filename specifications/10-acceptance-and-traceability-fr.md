@@ -313,7 +313,7 @@ qualification distincte sur chaque pile de stockage ; l’arrêt de processus et
 | make test-stage1 | 10 | Analyse stricte des enregistrements, arithmétique des numéros de série, sélection par CN, inventaires |
 | make test-stage2 | 19 | Admission du backend et chemins d’exécutable avec espaces, échecs d’écriture du propriétaire de verrou, chemins canoniques, générations, concurrence, rollover/rollback, initialisation achevée et contrats de propriété et de traps dans le même shell |
 | make test-stage3 | 8 | Adaptateurs de commande réels, résultats et reçus de lots, FILE/CHAIN |
-| make test-stage4 | 11 | Erreurs de confiance et de CRL, révocation idempotente, aperçus en lecture seule, actualisation en échec, erreurs d’affichage de la CRL racine et listes vides ou révoquées |
+| make test-stage4 | 18 | Erreurs de confiance et de CRL, révocation idempotente, réponse à une compromission de clé, aperçus en lecture seule, actualisation en échec, erreurs d’affichage de la CRL racine et listes vides ou révoquées |
 | make test-stage5 | 16 | Matrice effective des clés classiques, parcours par défaut ML-DSA-65, algorithmes post-quantiques facultatifs, refus de ML-KEM, refus de l’appel email minimal, SAN, noms, complétude de la configuration |
 | make test-stage6 | 18 | Validations et lectures d’index interrompues, capacité de signature post-quantique absente, émetteur tué, remplacements préservés, reprise de publication, propriété du générateur de rollover et transmission du nettoyage |
 | make test-stage7 | 13 | Audit A01–A06, perte d’état, transport Make, robustesse des clés, égalité des SAN et UTF-8 |
@@ -562,6 +562,7 @@ préservation reste limitée à 3.x. Le filtre existant de versions acceptées e
 | A36 | Requis | Reprendre une installation scellée après interruption de l’index, de la clé ou du certificat sans signer ni avancer les compteurs ; refuser les sources modifiées ou absentes, la dérive de cible d’un alias de clé, une validité expirée et les plans non scellés |
 | A37 | Requis | Prévisualiser et appliquer la nouvelle liaison hors ligne d’un espace de travail, autorités imbriquées et historiques et alias absolus internes compris ; préserver l’état, refuser les configurations dangereuses, reprendre une installation partielle de configurations et d’alias |
 | A38 | Requis | Imposer les catégories d’émission propres aux autorités sur les profils compilés et les certificats finaux signés ; refuser les changements de catégorie et les lots de préservation incompatibles avant toute mutation ; conserver un journal bloquant après un usage signé inattendu |
+| A39 | Requis | Après une révocation pour compromission, refuser la réutilisation silencieuse de la clé du certificat final ; révoquer tous les certificats intermédiaires non expirés de la clé, désigner un intermédiaire précédent par son numéro de série, et échouer si la réponse n’est pas prouvée complète |
 
 ## Limites des preuves
 
@@ -615,7 +616,7 @@ Le matériel de PKI d’un espace de travail opérationnel n’est jamais un env
 politique. Le profil racine et tous les fichiers de spécification et de guide sont des entrées explicites du manifeste source.
 
 Les fichiers auxiliaires partagés pki-state.sh, pki-records.awk, pki-policy.sh, pki-input.sh, pki-san.awk, pki-san-output.awk,
-pki-crl.sh, pki-crl-history.sh, pki-clean.sh, pki-validity.sh, pki-time.awk et pki-recovery.sh implémentent les contrats
+pki-crl.sh, pki-crl-history.sh, pki-clean.sh, pki-compromise.sh, pki-validity.sh, pki-time.awk et pki-recovery.sh implémentent les contrats
 communs aux scripts. `bin/recovery.sh` implémente l’interface de rapport et d’acquittement du chapitre 08.
 
 ## Acceptation des corrections d’audit (2026-09-20)

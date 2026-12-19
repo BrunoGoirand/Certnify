@@ -172,10 +172,24 @@ shared authority index. Normalize the R locator to unknown while retaining the
 archived PEM. CRL_UPDATE=1 refreshes that issuer generation's CRL.
 
 Intermediate-only revocation targets the canonical intermediate certificate in
-the root database and creates .disabled; it does not change leaf rows. Root CRL
-refresh is optional. A restored legacy directory retains its revoked/disabled
+the root database and creates .disabled; it does not change leaf rows. SERIAL
+selects instead a previous certificate of the same authority, identified by its
+retained generation; an unknown serial or one of another authority is refused.
+Revoking only a previous certificate leaves the current one and issuance active.
+Root CRL refresh is optional. A restored legacy directory retains its revoked/disabled
 state. Replacement intermediate generation can remove the disable marker, but
 cannot undo revocation of an older certificate.
+
+A compromise concerns the key. With keyCompromise, CACompromise or AACompromise,
+intermediate and bulk revocation also revoke every other unexpired certificate in
+the root index with the same public key. If the current certificate is among them,
+issuance is disabled. DRY_RUN=1 lists them as `[SAME-KEY] serial=… status=planned`.
+Repeating the command on an already-revoked target completes missing revocations.
+Leaf rows are selected only by the bulk command. An unreadable retained certificate
+is reported as `unresolved`: known certificates are still revoked and the requested
+CRL refreshed, then the command fails because the response is not proven complete.
+A suspended certificate of that key keeps its hold and produces a warning: it must
+not be released. Leaf revocation still affects only the selected certificate.
 
 ## Bulk revocation
 

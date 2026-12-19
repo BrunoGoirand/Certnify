@@ -232,6 +232,9 @@ make revoke KIND=web CN="app.example.test" REASON=keyCompromise DRY_RUN=1
 make revoke KIND=web CN="app.example.test" REASON=keyCompromise
 ```
 
+Après une révocation pour compromission, réémettre le même CN exige `FORCE_NEW_KEY=1` :
+la clé existante est refusée. Pour tout autre motif, la clé est réutilisée par défaut.
+
 La recherche par CN exige une correspondance active exacte unique, ou une seule
 correspondance historique non ambiguë. Utiliser FILE en cas d’ambiguïté ; la
 révocation accepte aussi SERIAL. Une valeur CHAIN non vide est refusée. La
@@ -303,7 +306,11 @@ de l’intermédiaire seul désactive l’émission mais ne change pas les ligne
 certificats finaux. La révocation en lot sélectionne les statuts enregistrés
 (V par défaut, pouvant inclure des certificats expirés non encore actualisés).
 Les échecs requis produisent un résultat global non nul ; les révocations déjà
-enregistrées restent acquises. Les cibles Make de révocation utilisent CRL_UPDATE=1
+enregistrées restent acquises. Avec un motif de compromission, les deux cibles révoquent
+aussi tous les autres certificats intermédiaires non expirés de la même clé, par exemple
+après un renouvellement sur place ; DRY_RUN=1 les liste.
+`make revoke-intermediate KIND=web SERIAL=1000` désigne un intermédiaire précédent.
+Les cibles Make de révocation utilisent CRL_UPDATE=1
 par défaut ; 0 omet l’actualisation. Répéter la révocation préserve sa date et sa
 raison initiales et permet de retenter l’actualisation de CRL. Les raisons et
 correspondances acceptées sont dans le [contrat de révocation](specifications/06-verification-and-revocation-fr.md).

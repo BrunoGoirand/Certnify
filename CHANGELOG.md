@@ -20,6 +20,15 @@ validation scope. Toolkit versions are independent of OpenSSL and PKI data forma
 
 ### Fixed
 
+- Leaf issuance refuses to reuse a key whose certificate was revoked for compromise.
+  **Behavior change:** pass `FORCE_NEW_KEY=1` to issue with a new key.
+- Reissuing a leaf after `FORCE_NEW_KEY=1` no longer fails on the read-only canonical
+  CSR, which left a recovery journal to acknowledge.
+- Revoking an intermediate for compromise, alone or in bulk, now revokes every unexpired
+  root-issued certificate of the same key. Earlier certificates kept after an in-place
+  renewal previously stayed valid. `DRY_RUN=1` lists them.
+- `make revoke-intermediate SERIAL=...` selects a previous intermediate. The value was
+  previously ignored and the current intermediate revoked; bulk revocation rejects it.
 - Stage-6 rollover handoff probe and S/MIME smoke commands, which had not followed
   the source-directory change and the ML-DSA-65 default.
 - Rollover, root, intermediate and leaf issuance now check that the backend can

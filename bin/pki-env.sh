@@ -910,7 +910,7 @@ assert_intermediate_ready() {
 # declare functions and initialize internal state only; they do not admit work.
 # Bash 3.2 may expose status zero to EXIT when source cannot open its file,
 # even with errexit or an OR-list. Refuse missing/unreadable inputs explicitly.
-for __CERTNIFY_HELPER in state crl policy recovery durable resume hold validity input; do
+for __CERTNIFY_HELPER in state crl policy recovery durable resume hold compromise validity input; do
   [[ -f "$CERTNIFY_SOURCE_DIR/bin/pki-$__CERTNIFY_HELPER.sh" && -r "$CERTNIFY_SOURCE_DIR/bin/pki-$__CERTNIFY_HELPER.sh" ]] \
     || die "Cannot load helper: pki-$__CERTNIFY_HELPER.sh"
   source "$CERTNIFY_SOURCE_DIR/bin/pki-$__CERTNIFY_HELPER.sh"
