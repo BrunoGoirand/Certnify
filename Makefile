@@ -111,6 +111,7 @@ help:
 	@echo '  make version'
 	@echo '  make version-bump LEVEL=patch|minor|major'
 	@echo '  make test-versioning'
+	@echo '  make test-release'
 	@echo '  make test-smoke'
 	@echo '  make clean [CLEAN_APPLY=1] (preview by default; apply deletes keys/history)'
 	@echo '  make verify KIND=web CN="..." VERIFY_MODE=strict VERIFY_DNS="..." VERIFY_PURPOSE=sslserver'
@@ -733,6 +734,11 @@ version-bump:
 .PHONY: test-versioning
 test-versioning:
 	python3 -B test/versioning.py
+
+# Local bare remotes and a stand-in transport; never contacts origin.
+.PHONY: test-release
+test-release:
+	python3 -B test/release.py -v
 
 # Read-only naming; CN is exported as literal data by the public adapter.
 .PHONY: pki-name

@@ -36,6 +36,12 @@ validation scope. Toolkit versions are independent of OpenSSL and PKI data forma
   on existing intermediates.
 - The OpenSSL matrix reports classical contracts, the default path and optional
   post-quantum algorithms separately.
+- Source archives now include the logo displayed by both READMEs.
+- `tools/release.py` no longer prints credentials, queries or fragments of the push
+  URL, in previews or errors.
+- Remote Git commands in `tools/release.py` stop after 120 seconds (`--timeout`),
+  and failures after the push starts report an uncertain remote state.
+- Release tests now run in CI through `make test-release`.
 
 ## 1.0.0 — Initial versioning baseline
 

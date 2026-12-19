@@ -46,6 +46,7 @@ test/stage12.py
 test/stage13.py
 test/smoke.sh
 image/Certnify.png
+image/Certnify-QSR.png
 bin/pki-records.awk
 test/stage1.py
 bin/pki-state.sh

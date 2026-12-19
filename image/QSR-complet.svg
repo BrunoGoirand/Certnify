@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="970" height="168" viewBox="0 0 970 168">
+<title>Quantum Safe Ready</title>
+<g transform="translate(60.5 0)" fill="none" stroke="#b50034" stroke-width="8">
+<path d="M-21 50V34a21 21 0 0 1 42 0V50"/>
+<path d="M0 48Q22 48 44 58V79C44 111 31 130 0 146C-31 130 -44 111 -44 79V58Q-22 48 0 48Z"/>
+<g transform="translate(0 93)" stroke-width="3.2">
+<ellipse rx="12" ry="33"/>
+<ellipse rx="12" ry="33" transform="rotate(60)"/>
+<ellipse rx="12" ry="33" transform="rotate(-60)"/>
+<circle r="5" stroke="none" fill="#b50034"/>
+</g></g>
+<g fill="none" stroke="#b50034"><rect x="146.5" y="34.5" width="806" height="117" rx="20" stroke-width="11"/><rect x="159.5" y="47.5" width="780" height="90" rx="8" stroke-width="3"/></g>
+<g fill="#b50034">
+<path transform="translate(179 63)" d="M19 0H8L0 8V48L8 56H14L17 60H20V44H15V12H19Z M22 0H32L40 8V48L34 54L39 66H24L21 56V44H26V12H22Z"/>
+<path transform="translate(226 63)" d="M0 0H18V12H15V44H19V56H8L0 48Z M22 0H40V48L32 56H22V44H26V12H22Z"/>
+<path transform="translate(271 63)" d="M0 56L13 0H19V25L13 56Z M22 0H28L44 56H29L26 45H19L21 34H24L22 24Z"/>
+<path transform="translate(321 63)" d="M0 56V11L14 34V56Z M0 0H15L27 21V0H41V56H27L0 6Z"/>
+<path transform="translate(367 63)" d="M0 0H11V15H0Z M14 0H29V44H31V56H12V44H14Z M32 0H41V15H32Z"/>
+<path transform="translate(410 63)" d="M0 0H18V12H15V44H19V56H8L0 48Z M22 0H40V48L32 56H22V44H26V12H22Z"/>
+<path transform="translate(455 63)" d="M0 0H13L25 25V41L15 25V56H0Z M28 25L40 0H53V56H38V25L28 41Z"/>
+<path transform="translate(531 63)" d="M18 0H8L0 8V26L7 34H21V44H19V56H28L36 48V30L28 22H15V12H18Z M21 0H28L36 8V17H22V12H21Z M0 39H14V44H16V56H8L0 48Z"/>
+<path transform="translate(571 63)" d="M0 56L13 0H19V25L13 56Z M22 0H28L44 56H29L26 45H19L21 34H24L22 24Z"/>
+<path transform="translate(619 63)" d="M0 0H17V56H0Z M19 0H35V15H19Z M19 22H29V34H19Z"/>
+<path transform="translate(657 63)" d="M0 0H17V56H0Z M19 0H35V15H19Z M19 22H29V34H19Z M19 41H35V56H19Z"/>
+<path transform="translate(715 63)" d="M0 0H17V56H0Z M19 0H32L40 8V29L34 35L42 56H27L19 33V24H25V12H19Z"/>
+<path transform="translate(760 63)" d="M0 0H17V56H0Z M19 0H35V15H19Z M19 22H29V34H19Z M19 41H35V56H19Z"/>
+<path transform="translate(797 63)" d="M0 56L13 0H19V25L13 56Z M22 0H28L44 56H29L26 45H19L21 34H24L22 24Z"/>
+<path transform="translate(845 63)" d="M0 0H16V56H0Z M19 0H32L40 8V48L32 56H19V44H25V12H19Z"/>
+<path transform="translate(889 63)" d="M0 0H15L27 29V56H12V32Z M22 0H38L28 26L21 10Z"/>
+</g></svg>
