@@ -56,9 +56,10 @@ LibreSSL and other release families. Select another executable with
 [support table](specifications/09-compatibility-and-limitations.md#openssl-support-and-evidence)
 for admission, feature availability and tested configurations.
 
-The current [acceptance record](specifications/10-acceptance-and-traceability.md#openssl-41-qualification-slice-4-2026-10-28)
+The [acceptance record of 2026-10-28](specifications/10-acceptance-and-traceability.md#openssl-41-qualification-slice-4-2026-10-28)
 uses macOS 26.7.1 x86_64, Bash 3.2.57, GNU Make 3.81, OpenSSL 4.1.0 and
-Python 3.15.2: all 162 methods in stages 0–14 and the smoke test passed.
+Python 3.15.2: all 162 methods then in stages 0–14 and the smoke test passed.
+Tests added since then run in continuous integration, which is not a qualification.
 Other admitted versions/platforms are not thereby qualified.
 Python 3.8+ is required at runtime for persistence barriers as well as for tests.
 The durability helper supports macOS and Linux, fails closed

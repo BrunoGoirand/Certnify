@@ -17,9 +17,13 @@ validation scope. Toolkit versions are independent of OpenSSL and PKI data forma
   named-PKI suites on macOS with OpenSSL 4.1.x.
 - French versions of specification chapters 01–10, the operator security contract and
   both specification indexes; stage 0 checks the test counts in both languages.
+- Continuous integration also runs ShellCheck, Ruff, and a compatibility job with
+  Python 3.8 and OpenSSL 3.x. Dependabot proposes updates of pinned actions and linters.
+- `SECURITY.md` describes supported versions and how to report a vulnerability.
 
 ### Fixed
 
+- Makefile examples no longer use intermediate names that the toolkit rejects.
 - Leaf issuance refuses to reuse a key whose certificate was revoked for compromise.
   **Behavior change:** pass `FORCE_NEW_KEY=1` to issue with a new key.
 - Reissuing a leaf after `FORCE_NEW_KEY=1` no longer fails on the read-only canonical

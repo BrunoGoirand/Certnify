@@ -2,7 +2,6 @@
 """Effective keys, explicit policy, SAN validation and artifact identities."""
 import hashlib
 import os
-import shutil
 import subprocess
 import tempfile
 import unittest

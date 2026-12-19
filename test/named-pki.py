@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Named workspace regression tests; generated keys stay in disposable fixtures."""
 import json
-import importlib.util
 import os
 from pathlib import Path
 import subprocess

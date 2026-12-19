@@ -192,7 +192,8 @@ trap 'rc=$?; rm -f "$PARSED_INPUT" "${source_plan:-}"; pki_exit "$rc"' EXIT
 COL_SERIAL="$COL_SERIAL" COL_EXPIRES="$COL_EXPIRES" COL_CN="$COL_CN" \
   pki_records inventory "$INPUT" > "$PARSED_INPUT"
 check_config "$ACTIVE_DIR"
-export CERTNIFY_EXPECTED_ISSUER="$(certificate_id "$ACTIVE_DIR/certs/ca.cert.pem")"
+CERTNIFY_EXPECTED_ISSUER="$(certificate_id "$ACTIVE_DIR/certs/ca.cert.pem")"
+export CERTNIFY_EXPECTED_ISSUER
 # Validate the complete source selection and destination policy before any claim.
 if [[ "$REISSUE_MODE" == preserve && -z "${ISSUE_CMD:-}" ]]; then
   INT_CNF="$ROOT_DIR/$ACTIVE_DIR/openssl.cnf"

@@ -45,6 +45,7 @@ renew_historical_crls() {
   [[ -z "${ISSUER_ID:-}" ]] || die "CRL_HISTORY=1 cannot be combined with ISSUER_ID"
   CRL_BASES=(); CRL_CERTS=(); CRL_KEYS=(); CRL_OUTPUTS=()
   crl_plan_authority root
+  # shellcheck disable=SC2154 # Set by the only caller, crl.sh.
   if [[ "$operation" == all ]]; then
     for base in intm-*; do
       [[ -e "$base" || -L "$base" ]] || continue

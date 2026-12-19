@@ -63,9 +63,10 @@ La [suite de transition entre backends](test/README.md#openssl-backend-transitio
 vérifie un couple 3.x/4.1.x choisi : passage à 4.1.x, retour à 3.x et reprise
 vérifiée d’une installation, exclusivement dans des PKI jetables.
 
-Le [relevé de validation actuel](specifications/10-acceptance-and-traceability-fr.md#tranche-4-de-qualification-openssl-41-2026-10-28)
+Le [relevé de validation du 2026-10-28](specifications/10-acceptance-and-traceability-fr.md#tranche-4-de-qualification-openssl-41-2026-10-28)
 utilise macOS 26.7.1 x86_64, Bash 3.2.57, GNU Make 3.81, OpenSSL 4.1.0 et
-Python 3.15.2 : les 162 tests des stages 0–14 et le smoke test ont réussi.
+Python 3.15.2 : les 162 tests que comptaient alors les stages 0–14 et le smoke test ont réussi.
+Les tests ajoutés depuis sont exécutés en intégration continue, ce qui ne constitue pas une qualification.
 L’admission d’autres versions ou plateformes ne constitue pas leur qualification. Python 3.8+ est requis à l’exécution pour les barrières de persistance,
 ainsi que pour les tests. Le composant de persistance prend
 en charge macOS et Linux sur un seul système de fichiers local et refuse les

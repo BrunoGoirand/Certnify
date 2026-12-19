@@ -78,7 +78,7 @@ class ListLeafs(unittest.TestCase):
         self.make('server', 'CN=gone.example')
         self.make('server', 'CN=alive.example', 'SAN_DNS=alive.example')
         self.make('revoke', 'KIND=web', 'CN=gone.example')
-        r = self.list_leafs(KIND='web')
+        self.list_leafs(KIND='web')
         out_files = list((self.work / 'out').glob('web-leafs*.tsv'))
         rows = self.tsv_rows(out_files[0])
         cns = [row[2] for row in rows]
@@ -89,7 +89,7 @@ class ListLeafs(unittest.TestCase):
         self.make('server', 'CN=gone.example')
         self.make('server', 'CN=alive.example', 'SAN_DNS=alive.example')
         self.make('revoke', 'KIND=web', 'CN=gone.example')
-        r = self.list_leafs(KIND='web', INCLUDE_REVOKED='1')
+        self.list_leafs(KIND='web', INCLUDE_REVOKED='1')
         out_files = sorted((self.work / 'out').glob('web-leafs*.tsv'),
                            key=lambda p: p.stat().st_mtime, reverse=True)
         rows = self.tsv_rows(out_files[0])
@@ -114,7 +114,7 @@ class ListLeafs(unittest.TestCase):
         self.make('user', 'CN=alice@example.test',
                   'SAN_EMAIL=alice@example.test', 'KIND=auth')
         # Provide INT_DIR explicitly pointing to web; auth leaf must not appear.
-        r = self.list_leafs(INT_DIR='intm-web-ca')
+        self.list_leafs(INT_DIR='intm-web-ca')
         out_files = list((self.work / 'out').glob('*leafs*.tsv'))
         rows = self.tsv_rows(out_files[0])
         cns = [row[2] for row in rows]

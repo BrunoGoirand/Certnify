@@ -14,7 +14,7 @@
 #   INT_DIR="intm-web-ca" CN="app.example.com" VERIFY_MODE=normal bin/verify.sh
 #
 # Notes :
-# - Priorité de ciblage : INT_DIR > KIND (INT_DIR est normalisé : "internet" → "intm-internet-ca")
+# - Selection priority: INT_DIR > KIND; INT_DIR is a workspace path (e.g. intm-web-ca, pki-data/issuing)
 # - Vérif : root en -CAfile (ancre) + intermédiaire en -untrusted (chaîne)
 # - VERIFY_CRL=1 requires valid issuer and root CRLs with full-chain coverage
 # - VERIFY_MODE = normal | tolerate_revoked | info | strict
