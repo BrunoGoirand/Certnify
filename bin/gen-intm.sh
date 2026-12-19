@@ -39,7 +39,7 @@
 # DAYS                  Certificate validity in days (default: 3650 for intermediates)
 #
 # === Key Parameters ===
-# KEY_ALG               Key algorithm: RSA | EC | EDDSA   (default: RSA)
+# KEY_ALG               Key algorithm: ML-DSA-65/44/87 | SLH-DSA-* | RSA | EC | EDDSA   (default: ML-DSA-65)
 # KEY_SIZE              RSA key size in bits (default: 4096)
 # KEY_CURVE             EC curve name (default: prime256v1)
 # KEY_EDDSA             EdDSA type: Ed25519 | Ed448 (default: Ed25519)

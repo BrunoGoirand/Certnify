@@ -127,7 +127,9 @@ make archive CN="Timestamp Signer" ARCHIVE_MODE=timestamp DAYS=3600
 ```
 
 `SMIME_MODE=combined` (or `legacy`) selects `smime`; `sign` selects `smime_sign`;
-`encrypt` selects `smime_encrypt`. Encryption and combined S/MIME require RSA.
+`encrypt` selects `smime_encrypt`. Encryption and combined S/MIME require RSA: with
+the ML-DSA-65 default, a plain `make email CN=...` is refused before any change.
+Choose `KEY_ALG=RSA`, or `SMIME_MODE=sign` for signing only.
 `ARCHIVE_MODE=legacy` selects `archive`, `seal` selects `archive_seal`, and
 `timestamp`/`timestamping` selects `timestamping`. These work with either target alias.
 Explicit incompatible key/profile combinations fail.
@@ -163,8 +165,8 @@ See [issuance categories](specifications/04-cryptography-and-profiles.md#authori
 | Input | Meaning/default |
 | --- | --- |
 | `CN`, `C`, `O`, `OU` | Subject fields; country/organization/unit optional |
-| `KEY_ALG` | RSA (default), EC, EdDSA, Ed25519 or Ed448 |
-| `KEY_SIZE` | RSA bits, default 4096, minimum 2048 |
+| `KEY_ALG` | ML-DSA-65 (default), ML-DSA-44/87, SLH-DSA variants, RSA, EC, EdDSA, Ed25519 or Ed448; use `KEY_ALG=RSA` for classical clients |
+| `KEY_SIZE` | With `KEY_ALG=RSA`: bits, default 4096, minimum 2048 |
 | `KEY_CURVE` | prime256v1 (default), secp384r1 or secp521r1 |
 | `KEY_EDDSA` | Ed25519 (default) or Ed448 for generic EdDSA |
 | `DAYS` | Requested validity; refused if it exceeds the remaining chain validity |
@@ -175,6 +177,11 @@ See [issuance categories](specifications/04-cryptography-and-profiles.md#authori
 | `FORCE_NEW_KEY` | 0: reuse leaf key; 1: back up/replace; rotate: preserve canonical artifacts |
 | `ROOT_PATHLEN` | 1 by default; explicitly empty omits the constraint in a new config; 0 prevents intermediate and leaf issuance |
 | `QUIET_OPENSSL` | 1 suppresses selected backend chatter; toolkit logs remain |
+
+`KEY_ALG` describes a key to generate. Existing root and leaf keys are reused whatever
+its value. An existing intermediate is rekeyed when `KEY_ALG` differs, **including when
+it is omitted**: renewing an RSA intermediate without `KEY_ALG=RSA` moves it to
+ML-DSA-65. Pass its algorithm, `FORCE_REUSE_KEY=1` or `REKEY_ON_ALG_CHANGE=0` to avoid this.
 
 `FORCE_NEW_KEY=1` retains a serial-named key/CSR/certificate/fullchain set and,
 after verification, replaces all four conventional paths with matching artifacts.
@@ -336,8 +343,8 @@ active directory before restoring a legacy one; it does not undo revocation.
 Inventory and batch commands accept explicit source/input/destination selectors.
 Batch reissuance defaults to **preserve**: original certificates and archived
 profile records in `LEGACY_DIR` supply the full subject, SANs, effective profile
-and key parameters. Fresh keys are generated with the same algorithm, RSA size
-or EC curve; old private keys are not needed. Every row is checked before issuing,
+and key parameters. Fresh keys are generated with the same algorithm (classical,
+ML-DSA or SLH-DSA), RSA size or EC curve; old private keys are not needed. Every row is checked before issuing,
 including in `DRY_RUN=1`. Missing evidence or incompatible profiles fail closed.
 Issuer, serial number, SKI/AKI and validity are renewed; `DAYS` still selects the
 new lifetime within the chain limits. This mode requires certificate-to-CSR extension copying with an admitted OpenSSL

@@ -45,7 +45,7 @@
 #                       Set empty ("") to omit the constraint.
 #
 # === Key Parameters ===
-# KEY_ALG               Key algorithm (RSA | EC | EdDSA) — default: RSA
+# KEY_ALG               Key algorithm (ML-DSA-65/44/87 | SLH-DSA-* | RSA | EC | EdDSA) — default: ML-DSA-65
 # KEY_SIZE              RSA key size (bits) — default: 4096
 # KEY_CURVE             EC curve name — default: prime256v1
 #                       Other options: secp384r1, secp521r1
@@ -86,7 +86,7 @@
 # - Metadata is staged beside its destination and renamed; permissions are read-only.
 #
 # === Example Usage ===
-#   # Minimal invocation (default RSA root)
+#   # Minimal invocation (default ML-DSA-65 root)
 #   make root CN="Root CA"
 #
 #   # EC root with custom curve and country

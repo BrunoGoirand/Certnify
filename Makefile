@@ -22,7 +22,7 @@
 #   make server  CN="app.example.com"   [SAN="DNS:app.example.com"] [DAYS=397]
 #   make user    CN="john@example.com"  [SAN="email:john@example.com"] [DAYS=825]
 #   make dev     CN="CI Signing Key"    [DAYS=730]
-#   make email   CN="john@example.com"  [SAN="email:john@example.com"] [DAYS=730]
+#   make email   CN="john@example.com"  KEY_ALG=RSA|SMIME_MODE=sign  [SAN="email:john@example.com"] [DAYS=730]
 #   make doc     CN="Records Seal"      [DAYS=3600]
 #   Alias compat : make code / make archive
 #
@@ -101,7 +101,7 @@ help:
 	@echo '  make server  CN="app.example.com"   [SAN="DNS:app.example.com"] [DAYS=397]'
 	@echo '  make user    CN="john@example.com"  [SAN="email:john@example.com"] [DAYS=825]'
 	@echo '  make dev     CN="CI Signing Key"    [DAYS=730]'
-	@echo '  make email   CN="john@example.com"  [SAN="email:john@example.com"] [DAYS=730]'
+	@echo '  make email   CN="john@example.com"  KEY_ALG=RSA|SMIME_MODE=sign  [SAN="email:john@example.com"] [DAYS=730]'
 	@echo '  make doc     CN="Records Seal"      [DAYS=3600]'
 	@echo '  make generic CN="Signing Key" PROFILE=code_sign [DAYS=397]'
 	@echo '  aliases: make code / make archive'

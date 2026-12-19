@@ -89,7 +89,9 @@ All rows pass this preflight before the first receipt or certificate is written.
 `DRY_RUN=1` runs this same preflight using temporary files without CA state changes.
 
 The source public key determines RSA size (exponent 65537), named EC curve, or
-Ed25519/Ed448 variant. Current minimum-strength/algorithm restrictions still apply.
+Ed25519/Ed448, ML-DSA or SLH-DSA variant. The batch preflight proves once per
+post-quantum algorithm that the backend can generate and sign with it, so a missing
+provider stops a mixed batch before its first row. Current minimum-strength/algorithm restrictions still apply.
 Fresh private keys are always generated in rotation mode; old private keys are not
 read. Ambient subject/SAN/profile/key options cannot replace the source values.
 The actual issued subject and extensions are checked again before installation;

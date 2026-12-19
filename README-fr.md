@@ -135,7 +135,9 @@ make archive CN="Timestamp Signer" ARCHIVE_MODE=timestamp DAYS=3600
 
 `SMIME_MODE=combined` (ou `legacy`) sélectionne `smime` ; `sign` sélectionne
 `smime_sign` ; `encrypt` sélectionne `smime_encrypt`. Le chiffrement et le mode
-S/MIME combiné exigent RSA. `ARCHIVE_MODE=legacy` sélectionne `archive`, `seal`
+S/MIME combiné exigent RSA : avec ML-DSA-65 par défaut, un simple `make email CN=...`
+est refusé avant toute modification. Choisir `KEY_ALG=RSA`, ou `SMIME_MODE=sign` pour
+la signature seule. `ARCHIVE_MODE=legacy` sélectionne `archive`, `seal`
 sélectionne `archive_seal`, et `timestamp`/`timestamping` sélectionne `timestamping`.
 Ces modes fonctionnent avec les deux alias de cible. Les combinaisons explicites
 de clé et de profil incompatibles sont refusées.
@@ -172,8 +174,8 @@ une autorité spécialisée, même si le profil demandé lui serait compatible.
 | Paramètre | Signification / valeur par défaut |
 | --- | --- |
 | `CN`, `C`, `O`, `OU` | Identité ; pays, organisation et unité facultatifs |
-| `KEY_ALG` | RSA (défaut), EC, EdDSA, Ed25519 ou Ed448 |
-| `KEY_SIZE` | Taille RSA en bits, 4096 par défaut, minimum 2048 |
+| `KEY_ALG` | ML-DSA-65 (défaut), ML-DSA-44/87, variantes SLH-DSA, RSA, EC, EdDSA, Ed25519 ou Ed448 ; utiliser `KEY_ALG=RSA` pour les clients classiques |
+| `KEY_SIZE` | Avec `KEY_ALG=RSA` : taille en bits, 4096 par défaut, minimum 2048 |
 | `KEY_CURVE` | prime256v1 (défaut), secp384r1 ou secp521r1 |
 | `KEY_EDDSA` | Ed25519 (défaut) ou Ed448 pour EdDSA générique |
 | `DAYS` | Validité demandée ; refus si elle dépasse la validité restante de la chaîne |
@@ -184,6 +186,12 @@ une autorité spécialisée, même si le profil demandé lui serait compatible.
 | `FORCE_NEW_KEY` | 0 : réutiliser ; 1 : sauvegarder/remplacer ; rotate : conserver les fichiers canoniques |
 | `ROOT_PATHLEN` | 1 par défaut ; une valeur explicitement vide omet la contrainte dans une nouvelle configuration ; 0 interdit l’émission d’intermédiaires et de feuilles |
 | `QUIET_OPENSSL` | 1 masque certaines sorties du moteur ; les messages de l’outil restent visibles |
+
+`KEY_ALG` décrit une clé à générer. Les clés existantes de racine et de feuille sont
+réutilisées quelle que soit sa valeur. La clé d’un intermédiaire existant est remplacée
+si `KEY_ALG` diffère, **y compris lorsqu’il est omis** : renouveler un intermédiaire RSA
+sans `KEY_ALG=RSA` le fait passer à ML-DSA-65. Pour l’éviter, indiquer son algorithme,
+`FORCE_REUSE_KEY=1` ou `REKEY_ON_ALG_CHANGE=0`.
 
 `FORCE_NEW_KEY=1` conserve un ensemble clé/CSR/certificat/chaîne suffixé par le
 numéro de série puis, après vérification, remplace les quatre chemins habituels
@@ -359,8 +367,8 @@ révocations. L’inventaire et les lots acceptent des sélecteurs explicites de
 d’entrée et de destination. La réémission utilise par défaut `REISSUE_MODE=preserve` :
 elle retrouve les certificats et profils archivés dans `LEGACY_DIR` (automatique
 après rollover), conserve le sujet complet, les SAN, les extensions et leur
-criticité, puis génère de nouvelles clés avec le même algorithme, la même taille
-RSA ou la même courbe EC. Les anciennes clés privées ne sont pas nécessaires.
+criticité, puis génère de nouvelles clés avec le même algorithme (classique,
+ML-DSA ou SLH-DSA), la même taille RSA ou la même courbe EC. Les anciennes clés privées ne sont pas nécessaires.
 Tout le lot est vérifié avant émission, y compris avec `DRY_RUN=1` ; une preuve
 manquante ou un profil incompatible provoque un refus. Le numéro de série,
 l’émetteur, les identifiants SKI/AKI et la validité sont renouvelés (`DAYS` reste

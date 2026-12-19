@@ -336,11 +336,11 @@ process termination and mocked barriers do not satisfy that qualification.
 | make test-stage2 | 19 | Backend admission and executable paths with spaces, failed lock-owner writes, canonical paths, generations, concurrency, rollover/rollback, completed bootstrap and same-shell ownership/trap contracts |
 | make test-stage3 | 8 | Actual command adapters, batch outcomes/receipts, FILE/CHAIN |
 | make test-stage4 | 11 | Trust/CRL errors, idempotent revocation, read-only plans, failed refresh, root CRL display errors and empty/revoked lists |
-| make test-stage5 | 12 | Effective key/profile matrix, ML-KEM rejection, SANs, names, configuration completeness |
+| make test-stage5 | 16 | Effective classical key matrix, ML-DSA-65 default path, optional post-quantum algorithms, ML-KEM rejection, minimal email refusal, SANs, names, configuration completeness |
 | make test-stage6 | 18 | Interrupted commits and index reads, missing post-quantum signing capability, killed issuer, preserved replacements, publication resume, rollover generator ownership and cleanup handoff |
 | make test-stage7 | 13 | Audit A01–A06, state loss, Make transport, key strength, SAN equality and UTF-8 |
 | make test-stage8 | 14 | Controlled cleanup, chain lifetime admission, DNS/IP/email/URI/subject and reference-time verification, CN-only batch and historical CRLs |
-| make test-stage9 | 8 | Preserving batch migration, fresh key parameters, source/profile admission and explicit compatibility mode |
+| make test-stage9 | 9 | Preserving batch migration, mixed classical/post-quantum batches, fresh key parameters, source/profile admission and explicit compatibility mode |
 | make test-stage10 | 11 | Hold release, verified installation recovery and workspace relocation |
 | make test-stage11 | 15 | Persistence ordering/errors, excluded-path admission, durable checkpoints, backend kill, safe resumption and CRL read/write admission |
 | make test-stage12 | 8 | Authority categories, compiled EKUs, custom profiles/paths, immutable category, batch admission, post-signing fencing and explicit generic command |

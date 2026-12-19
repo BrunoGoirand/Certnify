@@ -21,7 +21,8 @@ make email CN=encrypt@example.test SMIME_MODE=encrypt KEY_ALG=RSA
 ```
 
 Les profils serveur/client suivent la clé réellement utilisée, y compris une clé
-réutilisée. Le chiffrement et le profil S/MIME combiné exigent RSA. `code`/`dev`
+réutilisée. Le chiffrement et le profil S/MIME combiné exigent RSA : `make email` demande `KEY_ALG=RSA`
+ou `SMIME_MODE=sign`, car le défaut est ML-DSA-65. `code`/`dev`
 et `archive`/`doc` sont des alias. PROFILE choisit une section installée explicite ;
 EXT_SECTION est prioritaire. Une combinaison incompatible est refusée. Une liste
 SAN ou SAN_* explicite supprime l’ajout implicite du CN. Protéger les arguments

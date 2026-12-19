@@ -28,6 +28,14 @@ validation scope. Toolkit versions are independent of OpenSSL and PKI data forma
 - An interrupted certificate-history read now stops rollover, rollback and
   intermediate renewal instead of passing for the end of the index.
 - A failed lock-owner write no longer leaves an orphan workspace lock.
+- Preserving batch reissuance accepts ML-DSA and SLH-DSA certificates. One leaf using
+  the default algorithm previously blocked the whole batch.
+- The refusal of `make email` with the ML-DSA-65 default names both valid choices:
+  `KEY_ALG=RSA` or `SMIME_MODE=sign`.
+- Documentation and script headers state the actual ML-DSA-65 default and its effect
+  on existing intermediates.
+- The OpenSSL matrix reports classical contracts, the default path and optional
+  post-quantum algorithms separately.
 - Source archives now include the logo displayed by both READMEs.
 - `tools/release.py` no longer prints credentials, queries or fragments of the push
   URL, in previews or errors.

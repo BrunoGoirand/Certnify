@@ -139,7 +139,7 @@ the documented defaults, including the special empty ROOT_PATHLEN behavior.
 | --- | --- | --- |
 | `CN`, `C`, `O`, `OU` | operation CN; others empty | Subject fields |
 | `DN_MAXLEN` | 128 | Maximum bytes per CN/O/OU field |
-| `KEY_ALG` | RSA | RSA, EC, EdDSA, Ed25519, Ed448; normalized case/whitespace |
+| `KEY_ALG` | ML-DSA-65 | ML-DSA-44/65/87, SLH-DSA variants, RSA, EC, EdDSA, Ed25519, Ed448; normalized case/whitespace |
 | `KEY_SIZE` | 4096 | RSA modulus size; at least 2048 bits for generation and reuse |
 | `KEY_CURVE` | prime256v1 | EC curve; also secp384r1 or secp521r1 |
 | `KEY_EDDSA` | Ed25519 | Variant when generic EdDSA is selected |
@@ -174,7 +174,7 @@ the documented defaults, including the special empty ROOT_PATHLEN behavior.
 | `FORCE_REUSE_KEY`, `ROTATE_KEY`, `INTM_REVOKED`, `FORCE_REISSUE` | 0; intermediate controls |
 | `REISSUE_IF_EXPIRES_BEFORE` | 2592000 seconds; intermediate renewal threshold |
 
-S/MIME and archive modes are trimmed and lowercased; invalid modes fail even when a profile override is supplied. Direct rollover defaults to EC/secp384r1; Make supplies its global RSA/prime256v1 defaults instead.
+S/MIME and archive modes are trimmed and lowercased; invalid modes fail even when a profile override is supplied. Direct rollover and Make both default to ML-DSA-65. When `KEY_ALG=EC` is requested without a curve, direct rollover uses secp384r1 while Make supplies its global prime256v1 default.
 
 ## Verification, revocation, and lifecycle inputs
 
