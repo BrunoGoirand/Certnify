@@ -42,7 +42,7 @@ jobs:
       matrix:
         # Grouped by measured duration, not by topic.
         include:
-          - { group: "0, 1, 8, versioning", suites: "stage0 stage1 stage8 versioning" }
+          - { group: "0, 1, 8, versioning, release", suites: "stage0 stage1 stage8 versioning release" }
           - { group: "2, 3", suites: "stage2 stage3" }
           - { group: "4, named-pki", suites: "stage4 named-pki" }
           - { group: "5, 11", suites: "stage5 stage11" }
