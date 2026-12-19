@@ -194,7 +194,9 @@ class Security(unittest.TestCase):
         publish = 'cp -fL %FILE% ' + shlex.quote(str(remote)) + '/'
         for bad_fetch in ('printf wrong', 'sleep 30', 'yes x', 'cat %FILE%; exit 7'):
             bad = dict(config, PUBLISH_FETCH_CMD=bad_fetch)
-            self.final(success=False, PUBLISH_CMD=publish, PUBLISH_TIMEOUT='1', **bad)
+            result = self.final(success=False, PUBLISH_CMD=publish, PUBLISH_TIMEOUT='1', **bad)
+            if bad_fetch == 'printf wrong':
+                self.assertIn('Remote content differs', result.stderr)
         result = self.final(PUBLISH_CMD=publish, **config)
         self.assertIn('All six CRL artifacts published and read-back verified', result.stdout)
         self.final(PUBLISH_CMD=publish, **config)

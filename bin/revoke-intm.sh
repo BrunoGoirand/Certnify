@@ -46,11 +46,7 @@ if [[ "$DEBUG" == "1" ]]; then
 fi
 
 ossl() {
-  if [[ "$QUIET_OPENSSL" == "1" ]]; then
-    "$OPENSSL" "$@" >/dev/null 2>&1
-  else
-    "$OPENSSL" "$@"
-  fi
+  run_quiet "$OPENSSL" "$@"
 }
 
 # --- Helpers ---

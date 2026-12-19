@@ -7,7 +7,7 @@
 pki_begin() {
   local access="${1:-write}"
   case "$access" in read|write) ;; *) die "Invalid transaction access mode: $access" ;; esac
-  local selected
+  local selected interrupted=0 admitted="$PKI_DURABLE_OWNED"
   selected="$(python3 -B "$CERTNIFY_SOURCE_DIR/bin/pki-workspace.py" --path)" || die "Workspace admission failed"
   [[ "$selected" == "$ROOT_DIR" ]] || die "Workspace selection changed"
   cd "$ROOT_DIR"
@@ -19,10 +19,18 @@ pki_begin() {
   # Readers need admission checks, but no new write transaction. Inventory
   # export and batch receipt creation do mutate the workspace and are fenced.
   if [[ "$access" == write ]]; then
-    durability_begin || die "Cannot establish durable operation intent"
+    # Record signals until fence ownership is known. Nothing has changed yet, so
+    # retire the new fence instead of leaving one that needs manual review.
+    trap 'interrupted=130' INT
+    trap 'interrupted=143' TERM
+    durability_begin || { [[ "$interrupted" == 0 ]] || exit "$interrupted"; die "Cannot establish durable operation intent"; }
   fi
   trap 'exit 130' INT
   trap 'exit 143' TERM
+  if [[ "$interrupted" != 0 ]]; then
+    [[ -n "$admitted" ]] || durability_finish || warn "Cannot retire the unused durable intent"
+    exit "$interrupted"
+  fi
 }
 
 workspace_path() {
@@ -149,11 +157,12 @@ check_authority_paths() {
 check_config() {
   local base="$1" cnf="${2:-$1/openssl.cnf}"
   [[ "$base" == /* ]] || base="$ROOT_DIR/$base"
-  check_authority_paths "$base"
-  open_authority_state "$base"
+  # Explicit returns: callers may disable errexit by testing this function.
+  check_authority_paths "$base" || return 1
+  open_authority_state "$base" || return 1
   [[ "$base" == "$ROOT_DIR/root" || -d "$base/csr" ]] || die "Incomplete authority: missing $base/csr"
   [[ -f "$cnf" ]] || die "Missing configuration: $cnf"
-  PKI_CONFIG_BASE="$base" LC_ALL=C awk -f "$CERTNIFY_SOURCE_DIR/bin/pki-config.awk" "$cnf" >/dev/null
+  PKI_CONFIG_BASE="$base" LC_ALL=C awk -f "$CERTNIFY_SOURCE_DIR/bin/pki-config.awk" "$cnf" >/dev/null || return 1
   validate_policy_config "$cnf" "$base"
 }
 
@@ -168,7 +177,7 @@ open_authority_state() {
     [[ -d "$base/$item" ]] || die "Incomplete authority: missing directory $base/$item"
   done
   counter="$(cat "$base/serial")"
-  PKI_RECORD_COUNTER="$counter" pki_records serial "$base/index.txt" >/dev/null
+  PKI_RECORD_COUNTER="$counter" pki_records serial "$base/index.txt" >/dev/null || return 1
   counter="$(cat "$base/crlnumber")"
   [[ "$counter" =~ ^[0-9A-Fa-f]+$ && ${#counter} -le 16 ]] || die "Invalid CRL counter: $base/crlnumber"
 }

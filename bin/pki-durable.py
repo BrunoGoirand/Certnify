@@ -9,6 +9,7 @@ import fcntl
 import hashlib
 import json
 import os
+import signal
 from pathlib import Path
 import re
 import stat
@@ -137,6 +138,29 @@ class Store:
         # admitting a mutation. Failure here requires no recovery fence/lock.
         self.flush()
         created = not self.journal.exists()
+        # The caller does not own the fence until its ID is returned. Defer
+        # signals, then withdraw the fence: no mutation has been admitted yet.
+        received = []
+        previous = {}
+        for number in (signal.SIGINT, signal.SIGTERM):
+            if signal.getsignal(number) != signal.SIG_IGN:
+                previous[number] = signal.signal(number, lambda caught, frame: received.append(caught))
+        try:
+            identity = self.establish(pid, created)
+            if received:
+                self.fence.unlink()
+                sync_path(self.journal)
+                if created:
+                    self.journal.rmdir()
+                    sync_path(self.root)
+                self.device_barrier()
+                raise KeyboardInterrupt
+            return identity
+        finally:
+            for number, handler in previous.items():
+                signal.signal(number, handler)
+
+    def establish(self, pid, created):
         self.journal.mkdir(mode=0o700, exist_ok=True)
         data = dict(schema=1, id=datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%dT%H%M%SZ') + '-' + pid,
                     created_directory=created, ready=None)
@@ -266,3 +290,6 @@ if __name__ == '__main__':
     except (OSError, ValueError) as error:
         print('[ERR] Durability: ' + str(error), file=sys.stderr)
         sys.exit(1)
+    except KeyboardInterrupt:
+        print('[ERR] Durability: interrupted', file=sys.stderr)
+        sys.exit(130)

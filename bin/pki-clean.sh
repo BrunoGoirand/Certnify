@@ -35,6 +35,11 @@ clean_workspace() {
   for ((i=0; i<${#CLEAN_TARGETS[@]}; i++)); do
     printf '[CLEAN] %s\n' "${CLEAN_TARGETS[$i]}"
   done
+  for path in .recovery/*; do
+    [[ -d "$path" ]] || continue
+    warn "Cleanup keeps .recovery: its journals can contain private key copies; review and archive or remove them separately"
+    break
+  done
   if [[ "${CLEAN_APPLY:-0}" != 1 ]]; then
     info "Preview only; CLEAN_APPLY=1 deletes exactly these directories, including keys and history. Back up first."
     return 0

@@ -361,7 +361,7 @@ require_int_dir_with_kind() {
 # ============================================
 #  DN & input validation
 # ============================================
-trim_spaces() { sed -e 's/^[[:space:]]\+//' -e 's/[[:space:]]\+$//' <<<"${1-}"; }
+trim_spaces() { sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' <<<"${1-}"; }
 has_control_chars() {
   case "$1" in *$'\n'*|*$'\r'*) return 0 ;; esac
   LC_ALL=C grep -q '[[:cntrl:]]' <<<"$1"
@@ -463,7 +463,23 @@ render_req_cnf_with_dn() {
 # ============================================
 #  Key generation & SPKI pin helpers
 # ============================================
-# QUIET_OPENSSL=1 to reduce OpenSSL noise
+# QUIET_OPENSSL=1 hides normal backend output, never the reason for a failure:
+# a failed signing can require manual review and must not be repeated to see it.
+# Standard output is always discarded in quiet mode, so it is never replayed.
+# The command stays a direct child of the calling shell. Caller must set the mode.
+run_quiet() {
+  local log rc=0
+  if [[ "${QUIET_OPENSSL:-0}" != 1 ]]; then "$@"; return; fi
+  log="$(mktemp)" || return 1
+  "$@" >/dev/null 2>"$log" || rc=$?
+  if [[ "$rc" != 0 ]]; then
+    warn "Backend command failed (status $rc):"
+    cat "$log" >&2
+  fi
+  rm -f "$log"
+  return "$rc"
+}
+
 gen_private_key() {
   #local alg; alg="$(echo "${1-}" | tr '[:upper:]' '[:lower:]')"
   local alg; alg="$(echo "${1-}" | tr '[:upper:]' '[:lower:]' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
@@ -472,22 +488,12 @@ gen_private_key() {
   local destination="$4"
   check_key_generation_policy "$alg" "$rsa_bits" "$ec_curve"
   local out; out="$(mktemp "$(dirname "$destination")/.key.XXXXXX")"
-  local quiet="${QUIET_OPENSSL:-0}"
-
-  # Helper to run OpenSSL quietly/verbosely
-  _run() {
-    if [[ "${quiet:-0}" == "1" ]]; then
-      "$@" >/dev/null 2>&1
-    else
-      "$@"
-    fi
-  }
 
   case "$alg" in
     rsa)
       [[ -n "$rsa_bits" ]] || die "Missing RSA size (e.g., KEY_SIZE=4096)"
       info "Generating private key RSA ${rsa_bits} bits (genpkey)…"
-      _run "$OPENSSL" genpkey -algorithm RSA \
+      run_quiet "$OPENSSL" genpkey -algorithm RSA \
         -pkeyopt "rsa_keygen_bits:${rsa_bits}" \
         -out "$out"
       ;;
@@ -498,7 +504,7 @@ gen_private_key() {
         *) die "Unsupported EC curve: ${ec_curve} (expected: prime256v1, secp384r1, or secp521r1)";;
       esac
       info "Generating private key EC (${ec_curve}) via genpkey…"
-      _run "$OPENSSL" genpkey -algorithm EC \
+      run_quiet "$OPENSSL" genpkey -algorithm EC \
         -pkeyopt "ec_paramgen_curve:${ec_curve}" \
         -pkeyopt ec_param_enc:named_curve \
         -out "$out"
@@ -519,7 +525,7 @@ gen_private_key() {
         *) die "KEY_EDDSA must be Ed25519 or Ed448 (got: $ed_alg)";;
       esac
       info "Generating private key ${ed_alg} (EdDSA) via genpkey…"
-      _run "$OPENSSL" genpkey -algorithm "$ed_alg" -out "$out"
+      run_quiet "$OPENSSL" genpkey -algorithm "$ed_alg" -out "$out"
       ;;
 
     ml-dsa-44|ml-dsa-65|ml-dsa-87|mldsa44|mldsa65|mldsa87|slh-dsa-*)
@@ -531,7 +537,7 @@ gen_private_key() {
         *) pqc_alg="$(printf '%s' "$alg" | tr '[:lower:]' '[:upper:]')" ;;
       esac
       info "Generating private key ${pqc_alg} via genpkey…"
-      _run "$OPENSSL" genpkey -algorithm "$pqc_alg" -out "$out"
+      run_quiet "$OPENSSL" genpkey -algorithm "$pqc_alg" -out "$out"
       ;;
 
     *)
@@ -675,11 +681,11 @@ write_ca_meta() {
   local dn_rfc2253 issuer_dn_rfc2253 serial_hex issuer_serial_hex
 
   dn_rfc2253="$("$OPENSSL" x509 -in "$CERT_PATH" -noout -subject -nameopt RFC2253 2>/dev/null | sed 's/^subject=//')"
-  serial_hex="$("$OPENSSL" x509 -in "$CERT_PATH" -noout -serial  2>/dev/null | sed 's/^serial=//I' | tr '[:lower:]' '[:upper:]')"
+  serial_hex="$("$OPENSSL" x509 -in "$CERT_PATH" -noout -serial  2>/dev/null | sed 's/^serial=//' | tr '[:lower:]' '[:upper:]')"
 
   if [[ -n "$ISSUER_CERT_PATH" ]]; then
     issuer_dn_rfc2253="$("$OPENSSL" x509 -in "$CERT_PATH" -noout -issuer -nameopt RFC2253 2>/dev/null | sed 's/^issuer=//')"
-    issuer_serial_hex="$("$OPENSSL" x509 -in "$ISSUER_CERT_PATH" -noout -serial 2>/dev/null | sed 's/^serial=//I' | tr '[:lower:]' '[:upper:]')"
+    issuer_serial_hex="$("$OPENSSL" x509 -in "$ISSUER_CERT_PATH" -noout -serial 2>/dev/null | sed 's/^serial=//' | tr '[:lower:]' '[:upper:]')"
   else
     # Self-signed (root)
     issuer_dn_rfc2253="$dn_rfc2253"

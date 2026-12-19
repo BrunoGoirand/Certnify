@@ -50,6 +50,47 @@ class State(unittest.TestCase):
                     success=False, TARGET=directory)
                 self.assertIn('Reserved', r.stderr)
 
+    def test_custom_root_configuration_is_installed_and_usable(self):
+        work = self.base / 'custom'
+        copy_sources(SOURCE, work)
+        self.work, saved = work, self.work
+        try:
+            r = self.make('root', 'CN=Custom Root', 'ROOT_CNF=custom/root.cnf')
+            self.assertRegex(r.stdout, r'Root CA SKI: [0-9A-F]{2}(:[0-9A-F]{2})+')
+            policy, custom = work / 'root/openssl.cnf', work / 'custom/root.cnf'
+            self.assertEqual(policy.read_bytes(), custom.read_bytes())
+            self.make('int-web', 'CN=Custom Web')
+            # Repeating is idempotent and repairs a root created before installation.
+            policy.unlink()
+            self.make('int-auth', 'CN=Custom Auth', success=False)
+            self.make('root', 'CN=Custom Root', 'ROOT_CNF=custom/root.cnf')
+            self.make('int-auth', 'CN=Custom Auth')
+            before = snapshot(work / 'root')
+            custom.write_text(custom.read_text() + '\n# different\n')
+            r = self.make('root', 'CN=Custom Root', 'ROOT_CNF=custom/root.cnf', success=False)
+            self.assertIn('differs from the installed', r.stderr)
+            self.make('root', 'CN=Custom Root', 'ROOT_CNF=custom/absent.cnf', success=False)
+            self.assertEqual(before, snapshot(work / 'root'))
+        finally:
+            self.work = saved
+
+    def test_configuration_check_fails_when_errexit_is_disabled(self):
+        probe = 'source bin/pki-env.sh; check_config intm-web-ca || exit 9; echo accepted'
+        self.assertIn('accepted', self.run_command(['bash', '-c', probe]).stdout)
+        ca = self.work / 'intm-web-ca'
+        for name, old, new in [('openssl.cnf', str(ca), '/elsewhere'), ('serial', '1000', 'zz')]:
+            with self.subTest(name=name):
+                path = ca / name
+                original, mode = path.read_text(), path.stat().st_mode
+                self.assertIn(old, original)
+                path.chmod(0o600)
+                path.write_text(original.replace(old, new))
+                r = subprocess.run(['bash', '-c', probe], cwd=self.work, env=self.env, capture_output=True, text=True)
+                self.assertEqual(r.returncode, 9, r.stdout + r.stderr)
+                self.assertNotIn('accepted', r.stdout)
+                path.write_text(original)
+                path.chmod(mode)
+
     def test_leaf_plan_collision_rejected_before_signing(self):
         self.assert_plan_collision(False)
 

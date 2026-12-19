@@ -43,9 +43,12 @@ class Operations(unittest.TestCase):
         unrelated.mkdir(); (unrelated / 'keep').write_text('unrelated')
         output = self.work / 'out'
         output.mkdir(); (output / 'inventory.tsv').write_text('generated')
+        self.make('server', 'CN=journal.example')
         before = snapshot(self.work)
         result = self.make('clean')
         self.assertIn('Preview only', result.stdout)
+        self.assertTrue(list((self.work / '.recovery').glob('completed-*/files')))
+        self.assertIn('private key copies', result.stderr)
         self.assertEqual(before, snapshot(self.work))
         self.make('clean', 'CLEAN_APPLY=1', 'DRY_RUN=1', success=False)
         self.assertEqual(before, snapshot(self.work))

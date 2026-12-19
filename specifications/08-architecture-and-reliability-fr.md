@@ -214,7 +214,9 @@ Lors d’une sortie ordonnée, y compris après l’échec ordinaire signalé d�
 auxiliaire synchronise les fichiers réguliers et répertoires de l’espace de travail de bas en haut
 avant de retirer la barrière. Les journaux de reprise propres aux opérations continuent de bloquer
 les résultats de signature incertains. Synchroniser un résultat partiel ne le répare pas et ne
-transforme pas un échec en succès. Les sorties sur signal conservent la barrière. Une erreur de
+transforme pas un échec en succès. Les sorties sur signal conservent la barrière, sauf pendant
+l’admission : un signal INT ou TERM reçu avant que la commande ne possède sa nouvelle barrière
+la retire, car rien n’a été modifié. Une erreur de
 persistance fait échouer la commande, conserve l’état bloquant et empêche de nouvelles opérations ;
 lorsque c’est possible, un diagnostic `.recovery/power-loss-error` mémorise l’erreur pour éviter une
 nouvelle tentative à la sortie. Seule une sortie réussie avec `Local state durably synchronized`

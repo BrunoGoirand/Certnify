@@ -60,7 +60,9 @@ class Migration(unittest.TestCase):
         r = self.run_cmd(['make', 'reissue-leafs-web', 'DRY_RUN=1'])
         self.assertIn('status=planned', r.stdout)
         self.assertEqual(before, snapshot(self.work))
-        self.run_cmd(['make', 'reissue-leafs-web'], SAN_DNS='wrong.example', KEY_ALG='RSA', O='Wrong org')
+        r = self.run_cmd(['make', 'reissue-leafs-web'], SAN_DNS='wrong.example', KEY_ALG='RSA', O='Wrong org')
+        self.assertIn('SANs come from the source certificate', r.stderr)
+        self.assertNotIn('CN-only', r.stderr)
         new = self.ca / 'newcerts/1000.pem'
         self.assertEqual(subject, self.cert(new, '-subject', '-nameopt', 'RFC2253'))
         self.assertEqual(sans, self.cert(new, '-ext', 'subjectAltName'))

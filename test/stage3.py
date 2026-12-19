@@ -76,6 +76,14 @@ class Commands(unittest.TestCase):
         self.assertFalse((self.work / 'injected').exists())
         self.make('reissue-leafs-web', 'INPUT=unusual.tsv', success=False, ALLOW_ADMIN_HOOKS='1', ISSUE_CMD="echo '%CN%'")
 
+    def test_custom_command_cannot_consume_remaining_rows(self):
+        self.inventory('first.example', 'second.example', 'third.example')
+        r = self.make('reissue-leafs-web', 'INPUT=unusual.tsv', ALLOW_ADMIN_HOOKS='1',
+                      ISSUE_CMD='cat >/dev/null; printf "%s\\n" "$CN" >> received')
+        self.assertEqual((self.work / 'received').read_text().splitlines(),
+                         ['first.example', 'second.example', 'third.example'])
+        self.assertIn('total=3 completed=3', r.stdout)
+
     def test_concurrent_reissue_claim_is_not_repeated(self):
         self.inventory('once.example')
         env = dict(self.env, ALLOW_ADMIN_HOOKS='1', ISSUE_CMD='echo invoked >> invocations; sleep 3')
@@ -150,6 +158,7 @@ class Commands(unittest.TestCase):
         before = snapshot(self.work)
         r = self.make('revoke-intm-and-leafs', 'KIND=web', 'DRY_RUN=1')
         self.assertIn('serial=1000 status=planned', r.stdout)
+        self.assertNotIn('Issuance disabled', r.stdout)
         self.assertEqual(before, snapshot(self.work))
         self.make('revoke-intm-and-leafs', 'KIND=web', 'CRL_UPDATE=0')
         r = self.make('revoke-intm-and-leafs', 'KIND=web', 'CRL_UPDATE=0')

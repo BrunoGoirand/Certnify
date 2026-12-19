@@ -147,10 +147,10 @@ the documented defaults, including the special empty ROOT_PATHLEN behavior.
 | `KEY_EDDSA` | Ed25519 | Variant when generic EdDSA is selected |
 | `DAYS` | operation-dependent | Requested certificate lifetime |
 | `ROOT_PATHLEN` | 1 | Root constraint; explicitly empty omits it; 0 blocks intermediate and leaf issuance |
-| `ROOT_CNF` | root/openssl.cnf | Root generator configuration path only |
+| `ROOT_CNF` | root/openssl.cnf | Root generator input, created when missing and installed as root/openssl.cnf, the only policy other commands read. An invalid file, or one that differs from an installed policy, is refused |
 | `OPENSSL` | openssl | Backend executable passed literally through the environment |
 | `CERTNIFY_PROFILES_DIR` | workspace/profiles | Fragment source directory |
-| `QUIET_OPENSSL` | 1 in public issuance/revocation | Suppress selected backend output; toolkit logs remain |
+| `QUIET_OPENSSL` | 1 in public issuance/revocation | Suppress normal backend output; toolkit logs and the error output of a failed command remain |
 | `DEBUG` | 0 | Additional tracing in scripts that implement it |
 | `LOCK_TIMEOUT` | 30 seconds | Wait for the shared workspace lock |
 

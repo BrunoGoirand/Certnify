@@ -29,6 +29,18 @@ validation scope. Toolkit versions are independent of OpenSSL and PKI data forma
   renewal previously stayed valid. `DRY_RUN=1` lists them.
 - `make revoke-intermediate SERIAL=...` selects a previous intermediate. The value was
   previously ignored and the current intermediate revoked; bulk revocation rejects it.
+- Batch issuance commands no longer inherit the inventory as standard input. An `ISSUE_CMD`
+  reading it could skip the remaining rows with a zero status.
+- `QUIET_OPENSSL=1` now shows the OpenSSL error of a failed command.
+- `ROOT_CNF` is installed as `root/openssl.cnf`; previously no other command could use such
+  a root. Repeating `make root` with the same file repairs an affected workspace. A file
+  that differs from the installed policy is now refused.
+- An interruption while a command is being admitted no longer leaves a recovery fence.
+- Configuration and index checks also fail when their caller disables `errexit`.
+- `make clean` warns that retained recovery journals can contain private key copies.
+- A rejected publication read-back reports its cause on macOS.
+- The root SKI is displayed; bulk revocation previews and preserving migrations no longer
+  print misleading messages. GNU-only `sed` expressions were removed.
 - Stage-6 rollover handoff probe and S/MIME smoke commands, which had not followed
   the source-directory change and the ML-DSA-65 default.
 - Rollover, root, intermediate and leaf issuance now check that the backend can

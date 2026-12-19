@@ -53,11 +53,7 @@ ossl() {
     echo "[DRY] $OPENSSL $*"
     return 0
   fi
-  if [[ "$QUIET_OPENSSL" == "1" ]]; then
-    "$OPENSSL" "$@" >/dev/null 2>&1
-  else
-    "$OPENSSL" "$@"
-  fi
+  run_quiet "$OPENSSL" "$@"
 }
 
 # Fallback local si pki-env.sh ne fournit pas in_csv
@@ -251,8 +247,8 @@ else
       printf 'certificateHold:%s\n' "$(certificate_id "$INT_CERT")" > "$DISABLED_FLAG"
     else : > "$DISABLED_FLAG"; fi
   fi
+  info "Issuance disabled for ${DIR}: ${DISABLED_FLAG}"
 fi
-info "Issuance disabled for ${DIR}: created ${DISABLED_FLAG}"
 
 same_key_response_complete
 if [[ "$ko" != 0 ]]; then die "Partial revocation: $ko required leaf operation(s) failed"; fi

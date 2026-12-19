@@ -204,7 +204,8 @@ On an orderly exit, including a reported ordinary command failure, the helper
 synchronizes workspace regular files and directories bottom-up before retiring the
 fence. Existing operation-specific recovery journals still block uncertain signing
 outcomes. Synchronizing a partial result does not repair it or turn failure into
-success. Signal exits retain the fence. A persistence error makes the command fail,
+success. Signal exits retain the fence, except during admission: an INT or TERM received
+before the command owns its new fence retires it, since nothing has been changed. A persistence error makes the command fail,
 retains blocking state and prevents new operations; when possible a
 `.recovery/power-loss-error` diagnostic latches the error against an exit-time retry.
 Only a successful exit with `Local state durably synchronized` is a completed

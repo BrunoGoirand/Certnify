@@ -185,7 +185,7 @@ une autorité spécialisée, même si le profil demandé lui serait compatible.
 | `SAN` | Liste combinée, par exemple `DNS:app.example.test,IP:127.0.0.1` |
 | `FORCE_NEW_KEY` | 0 : réutiliser ; 1 : sauvegarder/remplacer ; rotate : conserver les fichiers canoniques |
 | `ROOT_PATHLEN` | 1 par défaut ; une valeur explicitement vide omet la contrainte dans une nouvelle configuration ; 0 interdit l’émission d’intermédiaires et de feuilles |
-| `QUIET_OPENSSL` | 1 masque certaines sorties du moteur ; les messages de l’outil restent visibles |
+| `QUIET_OPENSSL` | 1 masque les sorties normales du moteur ; les messages de l’outil et les erreurs d’une commande en échec restent visibles |
 
 `KEY_ALG` décrit une clé à générer. Les clés existantes de racine et de feuille sont
 réutilisées quelle que soit sa valeur. La clé d’un intermédiaire existant est remplacée
@@ -487,7 +487,8 @@ les autorités intm-* reconnues à la racine du workspace et out, clés et histo
 compris. Le plan complet est revérifié sous verrou. Les candidats symboliques et
 les autorités reconnues incomplètes sont refusés ; les répertoires intm-* sans
 configuration sont conservés. Les chemins personnalisés et journaux de reprise
-restent hors périmètre. CLEAN_APPLY=1 avec DRY_RUN=1 est refusé.
+restent hors périmètre. Ces journaux peuvent contenir des copies de clés privées :
+les examiner, puis les archiver ou les supprimer séparément. CLEAN_APPLY=1 avec DRY_RUN=1 est refusé.
 Le nettoyage valide l’état local des autorités sans interpréter les chemins ni
 les politiques OpenSSL : un ancien chemin après déplacement ne le bloque pas.
 

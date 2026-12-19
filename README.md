@@ -176,7 +176,7 @@ See [issuance categories](specifications/04-cryptography-and-profiles.md#authori
 | `SAN` | Combined list such as `DNS:app.example.test,IP:127.0.0.1` |
 | `FORCE_NEW_KEY` | 0: reuse leaf key; 1: back up/replace; rotate: preserve canonical artifacts |
 | `ROOT_PATHLEN` | 1 by default; explicitly empty omits the constraint in a new config; 0 prevents intermediate and leaf issuance |
-| `QUIET_OPENSSL` | 1 suppresses selected backend chatter; toolkit logs remain |
+| `QUIET_OPENSSL` | 1 suppresses normal backend output; toolkit logs and the errors of a failed command remain |
 
 `KEY_ALG` describes a key to generate. Existing root and leaf keys are reused whatever
 its value. An existing intermediate is rekeyed when `KEY_ALG` differs, **including when
@@ -467,7 +467,8 @@ listed paths and taking any required backup, `make clean CLEAN_APPLY=1` deletes
 root, recognized top-level intm-* authorities and out, including keys and history.
 The entire plan is revalidated under lock. Symlink candidates and incomplete
 recognized authorities are refused; unrelated intm-* directories are preserved.
-Custom authority paths and recovery journals are outside this cleanup scope.
+Custom authority paths and recovery journals are outside this cleanup scope. The
+latter can contain private key copies: review and archive or remove them separately.
 Cleanup validates local authority state without interpreting OpenSSL configuration
 paths or policies, so stale paths after a workspace move do not block it.
 CLEAN_APPLY=1 with DRY_RUN=1 is rejected.

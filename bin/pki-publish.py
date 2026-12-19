@@ -76,6 +76,10 @@ def run_hook(command, filename, deadline, expected=None):
             os.killpg(process.pid, signal.SIGKILL)
         except ProcessLookupError:
             pass
+        except PermissionError:
+            # macOS reports EPERM when the exited group leader is not yet reaped.
+            if process.poll() is None:
+                raise
         process.wait()
         if process.stdout is not None:
             process.stdout.close()
