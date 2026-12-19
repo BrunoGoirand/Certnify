@@ -217,6 +217,9 @@ make revoke KIND=web CN="app.example.test" REASON=keyCompromise DRY_RUN=1
 make revoke KIND=web CN="app.example.test" REASON=keyCompromise
 ```
 
+After a compromise revocation, reissuing the same CN requires `FORCE_NEW_KEY=1`: the
+existing key is refused. For any other reason, the key is reused by default.
+
 CN lookup requires one exact active match, or one unambiguous historical match.
 Use FILE when ambiguous; revocation also accepts SERIAL. A nonempty CHAIN override
 is rejected. Verification uses the certificate's bound issuer generation and workspace
@@ -284,7 +287,10 @@ Remove DRY_RUN only to apply the intended revocation. Intermediate-only revocati
 disables issuance but leaves leaf rows unchanged. Bulk revocation selects stored
 statuses (V by default, which can include expired certificates not yet updated).
 Required item failures produce a nonzero aggregate result; committed revocations
-are retained. Make revocation targets default CRL_UPDATE to 1; use 0 to omit refresh.
+are retained. With a compromise reason, both targets also revoke every other unexpired
+intermediate certificate of the same key, such as one kept after an in-place renewal;
+DRY_RUN=1 lists them. `make revoke-intermediate KIND=web SERIAL=1000` selects a previous
+intermediate. Make revocation targets default CRL_UPDATE to 1; use 0 to omit refresh.
 Repeating revocation preserves its original date/reason and can retry CRL refresh.
 Supported reasons and mappings are in the [revocation contract](specifications/06-verification-and-revocation.md).
 Release only a `certificateHold` suspension with the existing targets:

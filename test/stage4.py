@@ -211,6 +211,122 @@ class Revocation(unittest.TestCase):
         self.assertEqual(before, ((self.ca / 'index.txt').read_bytes(), (self.ca / 'serial').read_bytes()))
         self.assertFalse((self.ca / 'certs/not-issued.example.cert.pem').exists())
 
+    def statuses(self):
+        rows = (self.work / 'root/index.txt').read_text().splitlines()
+        return {row.split('\t')[3]: row.split('\t')[0] for row in rows}
+
+    def root_crl_serials(self):
+        text = self.run_cmd([self.backend, 'crl', '-in', 'root/crl/ca.crl.pem', '-noout', '-text']).stdout
+        return [line.split(':')[1].strip() for line in text.splitlines() if 'Serial Number:' in line]
+
+    def public(self, path):
+        return self.run_cmd([self.backend, 'x509', '-in', str(path), '-noout', '-pubkey']).stdout
+
+    def test_compromised_leaf_key_is_never_reused_silently(self):
+        # An ordinary revocation keeps the documented key reuse.
+        old = self.public(self.ca / 'newcerts/1000.pem')
+        self.make('revoke', 'KIND=web', 'CN=leaf.example', 'REASON=superseded')
+        self.make('server', 'CN=leaf.example')
+        self.assertEqual(old, self.public(self.ca / 'newcerts/1001.pem'))
+        self.make('revoke', 'KIND=web', 'CN=leaf.example', 'REASON=keyCompromise')
+        before = snapshot(self.ca)
+        r = self.make('server', 'CN=leaf.example', success=False)
+        self.assertIn('FORCE_NEW_KEY=1', r.stderr)
+        self.assertIn('serial=1001', r.stderr)
+        self.assertEqual(before, snapshot(self.ca))
+        # Rotation preserves the canonical key, which therefore stays refused.
+        self.make('server', 'CN=leaf.example', 'FORCE_NEW_KEY=rotate')
+        self.make('server', 'CN=leaf.example', 'ALLOW_DUPLICATE_CN=1', success=False)
+        self.make('server', 'CN=leaf.example', 'ALLOW_DUPLICATE_CN=1', 'FORCE_NEW_KEY=1')
+        for serial in ('1002', '1003'):
+            self.assertNotEqual(old, self.public(self.ca / ('newcerts/' + serial + '.pem')))
+        # The replacement key is clean, and other names are unaffected.
+        self.make('server', 'CN=leaf.example', 'ALLOW_DUPLICATE_CN=1')
+        self.assertEqual(self.public(self.ca / 'newcerts/1003.pem'), self.public(self.ca / 'newcerts/1004.pem'))
+        self.make('server', 'CN=other.example')
+
+    def test_missing_evidence_of_compromised_leaf_fails_closed(self):
+        self.make('revoke', 'KIND=web', 'CN=leaf.example', 'REASON=keyCompromise')
+        (self.ca / 'newcerts/1000.pem').unlink()
+        before = snapshot(self.ca)
+        r = self.make('server', 'CN=leaf.example', success=False)
+        self.assertIn('Cannot compare', r.stderr)
+        self.assertEqual(before, snapshot(self.ca))
+        self.make('server', 'CN=leaf.example', 'FORCE_NEW_KEY=1')
+
+    def test_intermediate_compromise_revokes_every_certificate_of_the_key(self):
+        self.make('int-auth', 'CN=Unrelated CA')
+        self.make('int-web', 'CN=CRL Issuer', 'FORCE_REISSUE=1')
+        self.assertEqual(self.public(self.work / 'root/newcerts/1000.pem'), self.public(self.work / 'root/newcerts/1002.pem'))
+        before = snapshot(self.work)
+        for target in ('revoke-intermediate', 'revoke-intm-and-leafs'):
+            r = self.make(target, 'KIND=web', 'REASON=keyCompromise', 'DRY_RUN=1')
+            self.assertIn('[SAME-KEY] serial=1000 status=planned', r.stdout)
+            self.assertNotIn('serial=1001', r.stdout)
+            r = self.make(target, 'KIND=web', 'REASON=superseded', 'DRY_RUN=1')
+            self.assertNotIn('SAME-KEY', r.stdout)
+        self.assertEqual(before, snapshot(self.work))
+        r = self.make('revoke-intermediate', 'KIND=web', 'REASON=keyCompromise')
+        self.assertIn('[SAME-KEY] serial=1000 status=completed', r.stdout)
+        self.assertEqual(self.statuses(), {'1000': 'R', '1001': 'V', '1002': 'R'})
+        self.assertEqual(self.root_crl_serials(), ['1000', '1002'])
+        self.assertTrue((self.ca / '.disabled').exists())
+        # A completed response is idempotent.
+        index = (self.work / 'root/index.txt').read_bytes()
+        self.make('revoke-intermediate', 'KIND=web', 'REASON=keyCompromise')
+        self.assertEqual(index, (self.work / 'root/index.txt').read_bytes())
+
+    def test_ordinary_intermediate_revocation_then_compromise_completes_siblings(self):
+        self.make('int-web', 'CN=CRL Issuer', 'FORCE_REISSUE=1')
+        self.make('revoke-intermediate', 'KIND=web', 'REASON=superseded')
+        self.assertEqual(self.statuses(), {'1000': 'V', '1001': 'R'})
+        self.make('revoke-intm-and-leafs', 'KIND=web', 'REASON=keyCompromise')
+        self.assertEqual(self.statuses(), {'1000': 'R', '1001': 'R'})
+        self.assertTrue((self.ca / 'index.txt').read_text().startswith('R\t'))
+
+    def test_previous_intermediate_is_selected_by_serial(self):
+        self.make('int-auth', 'CN=Unrelated CA')
+        self.make('int-web', 'CN=CRL Issuer', 'ROTATE_KEY=1')
+        before = snapshot(self.work)
+        for serial in ('1001', '9999', 'zz'):  # Other authority, unknown, malformed.
+            self.make('revoke-intermediate', 'KIND=web', 'SERIAL=' + serial, success=False)
+        self.make('revoke-intm-and-leafs', 'KIND=web', 'SERIAL=1000', success=False)
+        self.assertEqual((self.work / 'root/index.txt').read_text().count('R\t'), 0)
+        r = self.make('revoke-intermediate', 'KIND=web', 'SERIAL=1000', 'DRY_RUN=1')
+        self.assertIn('serial=1000', r.stdout)
+        self.assertNotIn('issuance would be disabled', r.stdout)
+        # Failed admissions may touch only private recovery receipts.
+        after = snapshot(self.work)
+        self.assertEqual({k: v for k, v in before.items() if not k.startswith('.')},
+                         {k: v for k, v in after.items() if not k.startswith('.')})
+        self.make('revoke-intermediate', 'KIND=web', 'SERIAL=1000', 'REASON=keyCompromise')
+        self.assertEqual(self.statuses(), {'1000': 'R', '1001': 'V', '1002': 'V'})
+        self.assertFalse((self.ca / '.disabled').exists())
+        self.make('server', 'CN=current.example')
+
+    def test_serial_compromise_of_shared_key_disables_the_current_intermediate(self):
+        self.make('int-web', 'CN=CRL Issuer', 'FORCE_REISSUE=1')
+        self.make('revoke-intermediate', 'KIND=web', 'SERIAL=1000', 'REASON=keyCompromise')
+        self.assertEqual(self.statuses(), {'1000': 'R', '1001': 'R'})
+        self.assertTrue((self.ca / '.disabled').exists())
+        self.make('server', 'CN=blocked.example', success=False)
+        self.make('int-web', 'CN=CRL Issuer')
+        self.assertNotEqual(self.public(self.work / 'root/newcerts/1001.pem'), self.public(self.ca / 'certs/ca.cert.pem'))
+
+    def test_incomplete_compromise_response_is_reported(self):
+        self.make('int-auth', 'CN=Unrelated CA')
+        self.make('int-web', 'CN=CRL Issuer', 'FORCE_REISSUE=1')
+        saved = self.work / 'root/newcerts/1001.pem'
+        data = saved.read_bytes(); saved.unlink()
+        r = self.make('revoke-intermediate', 'KIND=web', 'REASON=keyCompromise', success=False)
+        self.assertIn('[SAME-KEY] serial=1001 status=unresolved', r.stderr)
+        # Known certificates are still revoked, disabled and published.
+        self.assertEqual(self.statuses(), {'1000': 'R', '1001': 'V', '1002': 'R'})
+        self.assertEqual(self.root_crl_serials(), ['1000', '1002'])
+        self.assertTrue((self.ca / '.disabled').exists())
+        saved.write_bytes(data)
+        self.make('revoke-intermediate', 'KIND=web', 'REASON=keyCompromise')
+
 
 if __name__ == '__main__':
     unittest.main(verbosity=2)

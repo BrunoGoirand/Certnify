@@ -524,13 +524,15 @@ revoke:
 # ========= Révocation d'un intermédiaire (depuis la RACINE) =========
 # Usage:
 #   make revoke-intermediate INT_DIR=intm-my-issuing-ca REASON=cessationOfOperation [CRL_UPDATE=1] [CRL_DAYS=7]
-#   make revoke-intermediate KIND=smime REASON=keyCompromise
+#   make revoke-intermediate KIND=smime REASON=keyCompromise   (also revokes other certificates of the same key)
+#   make revoke-intermediate KIND=web SERIAL=1000 REASON=keyCompromise   (previous intermediate)
 .PHONY: revoke-intermediate revoke-intm-and-leafs verify-intermediate-revoked
 
 # Révoque un intermédiaire (intm-*-ca) depuis la racine
 revoke-intermediate:
 	INT_DIR="$${INT_DIR:-}" \
 	KIND="$${KIND:-}" \
+	SERIAL="$${SERIAL:-}" \
 	REASON="$${REASON:-cessationOfOperation}" \
 	MAP_PRIV_WITHDRAWN_TO="$${MAP_PRIV_WITHDRAWN_TO:-cessationOfOperation}" \
 	CRL_UPDATE="$${CRL_UPDATE:-1}" \

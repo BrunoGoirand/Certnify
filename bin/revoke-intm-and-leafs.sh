@@ -10,6 +10,7 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 source "${SCRIPT_DIR}/pki-env.sh"
 normalize_revocation_reason
 [[ "$REASON" != removeFromCRL ]] || die "Release holds individually with revoke or revoke-intermediate; bulk unrevocation is not supported"
+[[ -z "${SERIAL:-}" ]] || die "SERIAL is not supported for bulk revocation; use revoke-intermediate to select a previous intermediate"
 pki_plan_or_begin
 
 OPENSSL="${OPENSSL:-openssl}"
@@ -159,6 +160,10 @@ fi
 INT_SERIAL_HEX="$(openssl_serial "$INT_CERT")"
 parent_status="$(awk -F '\t' -v s="$INT_SERIAL_HEX" '$4==s{print $1}' "$ROOT_INDEX")"
 [[ "$parent_status" == V || "$parent_status" == E || "$parent_status" == R ]] || die "Intermediate missing/ambiguous in root index"
+SAME_KEY_SERIALS=""; SAME_KEY_UNRESOLVED=0
+if is_compromise_reason "$REASON"; then
+  select_same_key_intermediates "$INT_CERT" "$INT_SERIAL_HEX"
+fi
 if [[ "$DRY_RUN" == 1 ]]; then
   echo "[PARENT] status=planned serial=$INT_SERIAL_HEX"
 elif [[ "$parent_status" == R ]]; then
@@ -176,6 +181,8 @@ else
     exit 1
   fi
 fi
+
+revoke_same_key_intermediates "$REASON"
 
 while IFS=$'\x1F' read -r status serial filename; do
   in_csv "$status" "$LEAF_STATUSES" || continue
@@ -247,5 +254,6 @@ else
 fi
 info "Issuance disabled for ${DIR}: created ${DISABLED_FLAG}"
 
+same_key_response_complete
 if [[ "$ko" != 0 ]]; then die "Partial revocation: $ko required leaf operation(s) failed"; fi
 if [[ "$DRY_RUN" == 1 ]]; then info "Revocation plan completed"; else info "Revocation completed: intermediate + selected leaf certificates"; fi

@@ -166,7 +166,7 @@ the documented defaults, including the special empty ROOT_PATHLEN behavior.
 | `SAN` | Combined syntax; defaults apply only when no SAN list is supplied (chapter 04) |
 | `SMIME_MODE` | `combined`; `legacy` also selects smime; `sign` / `encrypt` select specialized profiles |
 | `ARCHIVE_MODE` | `legacy`; `seal`, `timestamp` / `timestamping` supported |
-| `FORCE_NEW_KEY` | `0`; `1` backs up an existing key, retains a serial-named set and replaces matching canonical key/CSR/certificate/fullchain; `rotate` preserves canonical artifacts |
+| `FORCE_NEW_KEY` | `0`; `1` backs up an existing key, retains a serial-named set and replaces matching canonical key/CSR/certificate/fullchain; `rotate` preserves canonical artifacts. With `0`, a key revoked for compromise is refused (chapter 05) |
 | `ALLOW_DUPLICATE_CN` | 0; `1` bypasses active-CN refusal |
 | `ALLOW_SIGN_WITH_REVOKED_INT` | 0; `1` bypasses both revoked-parent and disabled-marker checks |
 | `AUTO_UPDATEDB` | 1; refresh expiry statuses before duplicate check |
@@ -182,7 +182,7 @@ S/MIME and archive modes are trimmed and lowercased; invalid modes fail even whe
 
 Verification uses `FILE` or `CN`, `VERIFY_CRL=0`, and `VERIFY_MODE=normal|tolerate_revoked|info|strict`. A nonempty `CHAIN` is rejected; issuer binding and the workspace root determine trust.
 
-Revocation uses `FILE`, `SERIAL`, or `CN`, `REASON=cessationOfOperation`, `MAP_PRIV_WITHDRAWN_TO=cessationOfOperation`, and `CRL_DAYS=7`. Leaf revocation defaults `CRL_UPDATE=1`; direct intermediate/bulk scripts default it to `0`, while Make defaults all three to `1`. Bulk selection uses `LEAF_STATUSES=V`; `V,E` includes expired rows. `DRY_RUN=1` is read-only for leaf/intermediate/bulk revocation, batch reissuance and final CRL preparation. Other operations do not gain dry-run semantics from this flag.
+Leaf revocation uses `FILE`, `SERIAL`, or `CN`. Intermediate revocation selects the current certificate, or a previous one of the same authority with `SERIAL` (its serial in the root index); bulk revocation rejects `SERIAL`. All use `REASON=cessationOfOperation`, `MAP_PRIV_WITHDRAWN_TO=cessationOfOperation`, and `CRL_DAYS=7`. Leaf revocation defaults `CRL_UPDATE=1`; direct intermediate/bulk scripts default it to `0`, while Make defaults all three to `1`. Bulk selection uses `LEAF_STATUSES=V`; `V,E` includes expired rows. `DRY_RUN=1` is read-only for leaf/intermediate/bulk revocation, batch reissuance and final CRL preparation. Other operations do not gain dry-run semantics from this flag.
 
 Lifecycle uses `INT_CN` for rollover (Make default `<UPPERCASE KIND> CA v2`), `LEGACY_DIR`, `ACTIVE_DIR`, `INPUT`, `OUT`, `INCLUDE_REVOKED=0`, `INCLUDE_EXPIRED=0`, `ISSUE_CMD`, `COL_SERIAL=1`, `COL_EXPIRES=2`, and `COL_CN=3`. Final CRL publication adds `CRL_DAYS=90`, optional `CRL_HOURS`, `OUT_DIR=crl`, `FINAL_MODE=1`, `ALLOW_REMAINING_LEAFS=0`, optional `PUBLISH_CMD` with required `PUBLISH_FETCH_CMD`, `PUBLISH_TIMEOUT=60` (1–3600 seconds for all hooks), `ALLOW_ADMIN_HOOKS=0` (set to 1 to admit any administrator hook), `DRY_RUN=0`, and `FINAL_CRL` for resuming an existing versioned CRL. Recovery reporting uses `RECOVERY_ACTION=report` by default; acknowledgment requires `RECOVERY_ACTION=acknowledge`, the exact `RECOVERY_ID` and nonempty `RECOVERY_NOTE` (chapter 08).
 

@@ -107,6 +107,8 @@ Le renouvellement sur place conserve la base locale et les compteurs. Il ne rév
 l’intermédiaire précédent, ne réémet pas les anciens certificats finaux et n’actualise pas
 automatiquement leurs CRL. Les certificats finaux historiques conservent leur liaison
 cryptographique d’origine avec l’émetteur.
+Plusieurs certificats non expirés peuvent donc partager une même clé d’intermédiaire ; le
+chapitre 06 définit comment une compromission les révoque ensemble.
 
 ## Certificat final
 
@@ -121,6 +123,10 @@ cryptographique d’origine avec l’émetteur.
    demande SAN effective et refuser les SAN de profil contradictoires avant la maintenance
    de l’AC. RSA doit compter au moins 2048 bits ; les clés réutilisées sont soumises à la même
    politique.
+   Avec FORCE_NEW_KEY=0, refuser une clé existante lorsqu’un certificat de même CN et de même
+   clé publique a été révoqué pour keyCompromise, CACompromise ou AACompromise. L’absence de
+   la preuve conservée entraîne aussi un refus. FORCE_NEW_KEY=1 ou rotate émet avec une
+   nouvelle clé ; les autres motifs conservent la réutilisation.
 3. Exécuter la maintenance des expirations demandée et l’actualisation facultative de la
    CRL ; l’échec de l’une ou l’autre interrompt l’opération. Sauf ALLOW_DUPLICATE_CN=1,
    refuser les correspondances exactes de CN au statut V et non expirées, en indiquant leurs

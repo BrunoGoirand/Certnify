@@ -108,6 +108,7 @@ bin/pki-san-output.awk
 bin/pki-validity.sh
 bin/pki-time.awk
 bin/pki-clean.sh
+bin/pki-compromise.sh
 bin/pki-crl-history.sh
 test/stage8.py
 

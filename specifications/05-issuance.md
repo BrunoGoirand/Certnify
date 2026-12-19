@@ -91,6 +91,8 @@ request does not repair an existing incompatible root.
 In-place renewal retains the local database and counters. It does not revoke the
 previous intermediate, reissue old leaves or automatically refresh their CRLs.
 Historical leaves retain their original cryptographic issuer binding.
+Several unexpired certificates can therefore share one intermediate key; chapter 06
+defines how a compromise revokes them together.
 
 ## Leaf
 
@@ -102,7 +104,10 @@ Historical leaves retain their original cryptographic issuer binding.
    Validate name-map compatibility, complete authority state and retained serial
    collisions before key replacement. Compile the effective SAN request and reject
    conflicting profile SANs before CA maintenance. RSA must have at least 2048 bits;
-   reused keys are subject to the same policy.
+   reused keys are subject to the same policy. With FORCE_NEW_KEY=0, refuse an existing
+   key when a certificate of the same CN and public key was revoked with keyCompromise,
+   CACompromise or AACompromise. Missing retained evidence also refuses the reuse.
+   FORCE_NEW_KEY=1 or rotate issues with a new key; other reasons keep key reuse.
 3. Run requested expiry maintenance and optional CRL refresh; either failure aborts.
    Unless ALLOW_DUPLICATE_CN=1, refuse exact CN matches that are V and unexpired,
    reporting their serials and locators. Key rotation does not bypass this rule.

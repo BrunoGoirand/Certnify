@@ -188,11 +188,25 @@ génération liée et l’index partagé de l’autorité. Normaliser la localis
 conservant le PEM archivé. CRL_UPDATE=1 actualise la CRL de cette génération d’émetteur.
 
 La révocation du seul intermédiaire vise le certificat intermédiaire canonique dans la base
-de la racine et crée .disabled ; elle ne modifie pas les lignes des certificats finaux.
+racine et crée .disabled ; elle ne modifie pas les lignes des certificats finaux. SERIAL
+désigne à la place un certificat précédent de la même autorité, identifié par sa génération
+conservée ; un numéro inconnu ou appartenant à une autre autorité est refusé. La révocation
+d’un seul certificat précédent laisse actifs le certificat courant et l’émission.
 L’actualisation de la CRL racine est facultative. Un répertoire historique restauré conserve
 son état révoqué ou désactivé. La génération d’un intermédiaire de remplacement peut retirer
-le marqueur de désactivation, mais ne peut pas annuler la révocation d’un certificat plus
-ancien.
+le marqueur de désactivation, mais ne peut pas annuler la révocation d’un ancien certificat.
+
+Une compromission concerne la clé. Avec keyCompromise, CACompromise ou AACompromise, la
+révocation d’un intermédiaire ou en masse révoque aussi tous les autres certificats non
+expirés de l’index racine qui portent la même clé publique. Si le certificat courant en fait
+partie, l’émission est désactivée. DRY_RUN=1 les indique sous la forme
+`[SAME-KEY] serial=… status=planned`. Répéter la commande sur une cible déjà révoquée
+complète les révocations manquantes. Les certificats finaux ne sont sélectionnés que par la
+commande en masse. Un certificat conservé illisible est signalé `unresolved` : les
+certificats connus sont tout de même révoqués et la CRL demandée actualisée, puis la commande
+échoue, car la réponse n’est pas prouvée complète. Un certificat suspendu de cette clé reste
+suspendu et produit un avertissement : il ne doit pas être libéré. La révocation d’un
+certificat final ne concerne toujours que le certificat sélectionné.
 
 ## Révocation en masse
 
