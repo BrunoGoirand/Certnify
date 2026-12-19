@@ -133,6 +133,18 @@ pushed separately. Git authentication and configured author/committer identity
 must already be available. This command does not run acceptance tests or edit
 the changelog: prepare notes for the intended version in the preceding commit.
 
+The displayed destination and every reported Git error omit URL credentials,
+queries and fragments: `https://user:secret@host/path?key=x` appears as
+`https://***@host/path?***`. This protects the command's own output, not Git
+configuration or the process list. Prefer a credential helper or SSH key to a
+secret stored in the remote URL.
+
+Each remote command (tag lookup, push, verification) is limited to 120 seconds,
+including any passphrase prompt; `--timeout SECONDS` changes the limit. On expiry
+Git and its transport processes are stopped. After the push has started, any
+failure is reported as an UNCERTAIN remote state with the tag object to look for:
+the tag may already be published. Check it with `git ls-remote` before retrying.
+
 A clean attached Git checkout, committed VERSION and absent local/remote tag are
 required. `.release.lock/` serializes these commands; do not edit, bump, commit or
 publish concurrently. Stop on any error: retain the version, commit or tag already
@@ -142,6 +154,7 @@ a failed remote verification may follow a successful publication. Interrupted
 processes may leave the lock; inspect before manual cleanup. Existing Git hooks
 remain active. No PKI state or installed skill is modified.
 
-`python3 -B test/release.py -v` validates preview, all three increments, annotated
+`make test-release` (or `python3 -B test/release.py -v`) validates redaction, remote
+time limits, terminal prompts, preview, all three increments, annotated
 tags, tag-only pushes, dirty/duplicate rejection and retained state after rejected
 pushes using manifest-only fixtures and local bare remotes, not GitHub publication.
