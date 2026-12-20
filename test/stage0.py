@@ -76,6 +76,15 @@ class StageZero(unittest.TestCase):
         for name in actual:
             self.assertEqual(before[name], after[name], name)
 
+    def test_snapshot_ignores_directories_above_its_root(self):
+        root = self.base / 'private/fixture'
+        for name in ('certs', 'private'):
+            (root / name).mkdir(parents=True)
+            (root / name / 'sample.pem').write_text('no certificate here')
+        result = snapshot(root)
+        self.assertEqual(result['certs/sample.pem']['certificate_der_sha256'], [])
+        self.assertNotIn('certificate_der_sha256', result['private/sample.pem'])
+
     def test_git_rules(self):
         self.assertEqual(self.git('init', '-q').returncode, 0)
         excluded = ['root/serial', 'intm-web-ca/index.txt', 'intm-custom-ca/index.txt',

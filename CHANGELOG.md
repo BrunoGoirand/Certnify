@@ -33,6 +33,12 @@ validation scope. Toolkit versions are independent of OpenSSL and PKI data forma
 - A failing `sort` no longer makes inventory export or batch reissuance use the active
   authority instead of the newest legacy one.
 - Cancelling a CRL publication while a hook is starting no longer leaves that hook running.
+- `tools/release.py` and `make version-bump` exclude each other. A concurrent bump could
+  previously advance `VERSION` twice and stop the release.
+- After an uncertain push, the release tool tells how to check the push destination
+  instead of the URL that origin fetches from.
+- Test snapshots no longer depend on directories above the fixture, and the publication
+  test no longer inherits the caller's environment.
 - Makefile examples no longer use intermediate names that the toolkit rejects.
 - Leaf issuance refuses to reuse a key whose certificate was revoked for compromise.
   **Behavior change:** pass `FORCE_NEW_KEY=1` to issue with a new key.

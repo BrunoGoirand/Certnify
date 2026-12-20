@@ -28,7 +28,8 @@ class Scope(unittest.TestCase):
             for name in ('one', 'two'):
                 (root / name).write_text('bytes')
             command = [sys.executable, '-B', str(SOURCE / 'bin/pki-publish.py'), 'one', 'two']
-            env = dict(os.environ, ALLOW_ADMIN_HOOKS='1', PUBLISH_TIMEOUT='2',
+            # An inherited BASH_ENV or PUBLISH_* value would alter the hooks.
+            env = dict(PATH=os.environ['PATH'], ALLOW_ADMIN_HOOKS='1', PUBLISH_TIMEOUT='2',
                        PUBLISH_CMD='printf upload-log; sleep 0.6', PUBLISH_FETCH_CMD='sleep 0.6; cat %FILE%')
             start = time.monotonic()
             result = subprocess.run(command, cwd=root, env=env, capture_output=True, text=True, timeout=10)

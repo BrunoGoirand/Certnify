@@ -139,17 +139,24 @@ Chaque commande distante (recherche du tag, push, vérification) est limitée à
 120 secondes, saisie d’une phrase secrète comprise ; `--timeout SECONDS` modifie
 cette limite. À l’expiration, Git et ses processus de transport sont arrêtés. Dès
 que le push a commencé, tout échec est signalé comme un état distant incertain
-(UNCERTAIN), avec l’objet tag à rechercher : le tag est peut-être déjà publié. Le
-vérifier avec `git ls-remote` avant toute nouvelle tentative.
+(UNCERTAIN), avec l’objet tag à rechercher : le tag est peut-être déjà publié. Avant
+toute nouvelle tentative, vérifier la destination du push, qui peut différer de l’URL
+de lecture d’origin :
+
+```sh
+git ls-remote --tags "$(git remote get-url --push origin)" refs/tags/vX.Y.Z
+```
 
 Un dépôt propre sur une branche, VERSION commité et un tag absent localement et
-à distance sont exigés. `.release.lock/` sérialise ces commandes ; aucune édition,
-incrémentation, création de commit ou publication concurrente. S’arrêter sur toute
+à distance sont exigés. `.release.lock/` sérialise ces commandes, qui détiennent aussi
+`.version-bump.lock/` dès la première lecture de VERSION : un `make version-bump`
+concurrent échoue, de même qu’une release pendant un incrément. Aucune édition,
+création de commit ou publication concurrente. S’arrêter sur toute
 erreur : conserver version, commit et tag déjà créés et inspecter l’état local et
 distant avant toute nouvelle tentative. Aucun rollback, push forcé, remplacement
 de tag ni nouvelle tentative automatique. Un push refusé peut laisser une release
 locale ; une vérification distante échouée peut suivre une publication réussie.
-Une interruption peut conserver le verrou ; inspecter avant nettoyage manuel.
+Une interruption peut conserver l’un ou l’autre verrou ; inspecter avant nettoyage manuel.
 Les hooks Git existants restent actifs. Aucune PKI ni skill installé n’est modifié.
 
 `make test-release` (ou `python3 -B test/release.py -v`) valide le masquage, les

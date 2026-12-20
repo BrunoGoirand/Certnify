@@ -86,7 +86,7 @@ def snapshot(root):
                 entry.update(type='file', sha256=hashlib.sha256(data).hexdigest())
                 if path.name in ('index.txt', 'serial', 'crlnumber', 'serial.last'):
                     entry['content'] = data.decode('utf-8', errors='replace')
-                if path.suffix == '.pem' and 'private' not in path.parts:
+                if path.suffix == '.pem' and 'private' not in path.relative_to(root).parts:
                     blocks = re.findall(b'-----BEGIN CERTIFICATE-----.*?-----END CERTIFICATE-----', data, re.S)
                     entry['certificate_der_sha256'] = [
                         hashlib.sha256(ssl.PEM_cert_to_DER_cert(block.decode('ascii'))).hexdigest()

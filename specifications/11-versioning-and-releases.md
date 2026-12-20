@@ -145,15 +145,22 @@ Each remote command (tag lookup, push, verification) is limited to 120 seconds,
 including any passphrase prompt; `--timeout SECONDS` changes the limit. On expiry
 Git and its transport processes are stopped. After the push has started, any
 failure is reported as an UNCERTAIN remote state with the tag object to look for:
-the tag may already be published. Check it with `git ls-remote` before retrying.
+the tag may already be published. Before retrying, check the push destination, which
+can differ from the URL origin fetches from:
+
+```sh
+git ls-remote --tags "$(git remote get-url --push origin)" refs/tags/vX.Y.Z
+```
 
 A clean attached Git checkout, committed VERSION and absent local/remote tag are
-required. `.release.lock/` serializes these commands; do not edit, bump, commit or
+required. `.release.lock/` serializes these commands, which also hold
+`.version-bump.lock/` from the first read of VERSION: a concurrent `make version-bump`
+fails, and a release fails while a bump is running. Do not edit, commit or
 publish concurrently. Stop on any error: retain the version, commit or tag already
 created and inspect local/remote state before retrying. No rollback, force-push,
 tag replacement or automatic retry. A failed push may leave a local release;
 a failed remote verification may follow a successful publication. Interrupted
-processes may leave the lock; inspect before manual cleanup. Existing Git hooks
+processes may leave either lock; inspect before manual cleanup. Existing Git hooks
 remain active. No PKI state or installed skill is modified.
 
 `make test-release` (or `python3 -B test/release.py -v`) validates redaction, remote

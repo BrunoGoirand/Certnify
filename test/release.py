@@ -115,6 +115,51 @@ class Release(unittest.TestCase):
         self.assertIn(local, result.stderr)
         self.assertIn(local, self.git('ls-remote', '--tags', str(self.remote)))
 
+    def test_release_excludes_a_concurrent_version_bump(self):
+        ready, resume = (Path(self.tmp.name) / name for name in ('ready', 'resume'))
+        self.ssh('touch "%s"; for i in {1..200}; do [[ -e "%s" ]] && break; sleep 0.1; done' % (ready, resume))
+        self.git('remote', 'set-url', 'origin', 'ssh://host.example' + str(self.remote))
+        process = subprocess.Popen([sys.executable, '-B', 'tools/release.py', 'patch'], cwd=self.root,
+                                   env=self.env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        try:
+            deadline = time.monotonic() + 15
+            while not ready.exists() and time.monotonic() < deadline:
+                time.sleep(0.02)
+            self.assertTrue(ready.exists())
+            bump = subprocess.run(['make', '-s', 'version-bump', 'LEVEL=patch'], cwd=self.root,
+                                  env=self.env, capture_output=True, text=True)
+        finally:
+            resume.touch()
+            stdout, stderr = process.communicate(timeout=60)
+        self.assertNotEqual(bump.returncode, 0)
+        self.assertIn('.version-bump.lock', bump.stderr)
+        self.assertEqual(process.returncode, 0, stderr)
+        self.assertEqual(self.git('show', 'v2.7.10:VERSION'), '2.7.10')
+        self.assertFalse((self.root / '.version-bump.lock').exists())
+        # Conversely, a bump in progress stops the release before any change.
+        (self.root / '.version-bump.lock').mkdir()
+        head = self.git('rev-parse', 'HEAD')
+        self.assertEqual(self.run_release('patch').returncode, 1)
+        self.assertEqual(self.git('rev-parse', 'HEAD'), head)
+        self.assertTrue((self.root / '.version-bump.lock').exists())
+
+    def test_uncertain_push_names_the_push_destination(self):
+        mirror = Path(self.tmp.name).resolve() / 'mirror.git'
+        self.git('init', '--bare', '--quiet', str(mirror))
+        received = Path(self.tmp.name) / 'received'
+        # The push is accepted, then the remote becomes unreachable.
+        self.ssh('[[ ! -e "%s" ]] || exit 9; [[ "$command" != *receive-pack* ]] || touch "%s"' % (received, received))
+        self.git('remote', 'set-url', 'origin', str(mirror))
+        self.git('remote', 'set-url', '--push', 'origin', 'ssh://user:fixture-word@host.example' + str(self.remote))
+        result = self.run_release('patch')
+        self.assertEqual(result.returncode, 1)
+        self.assertIn('remote state is UNCERTAIN', result.stderr)
+        self.assertNotIn('fixture-word', result.stderr)
+        received.unlink()
+        advised = result.stderr.split("check '", 1)[1].split("' for ", 1)[0]
+        shown = subprocess.check_output(['/bin/bash', '-c', advised], cwd=self.root, env=self.env, text=True)
+        self.assertIn(self.git('rev-parse', 'refs/tags/v2.7.10'), shown)
+
     def test_transport_can_still_prompt_on_the_terminal(self):
         self.ssh('read -r answer < /dev/tty; [[ "$answer" == yes ]] || exit 9')
         self.git('remote', 'set-url', 'origin', 'ssh://host.example' + str(self.remote))

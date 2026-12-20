@@ -141,6 +141,7 @@ To run a single test method: `python3 -B test/stageN.py ClassName.test_method_na
 ## Critical Architecture Constraints
 
 - **Every PKI operation acquires a single workspace-level `mkdir`-based lock** (`.locks/root-ca.lock/`) before touching any state. Never bypass `pki_begin` / `pki_exit`.
+  Read-only previews are the exception: supported `DRY_RUN=1` plans and `make clean` without `CLEAN_APPLY=1` run unlocked. Their output is advisory; the plan is recomputed under the lock when applied.
 - **`pki_begin` must be called at the top of every leaf script** (after sourcing `pki-env.sh`); this triggers the lock, recovery guard, and durable-op fence.
 - All scripts source `bin/pki-env.sh`, which itself sources `bin/pki-state.sh`, `bin/pki-policy.sh`, etc. via a chain — do not source individual helpers directly.
 - **Shell hooks** (`ISSUE_CMD`, `PUBLISH_CMD`, `PUBLISH_FETCH_CMD`) require `ALLOW_ADMIN_HOOKS=1` to run — omitting it raises a hard error by default.
