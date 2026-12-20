@@ -337,17 +337,17 @@ process termination and mocked barriers do not satisfy that qualification.
 | make test-stage1 | 10 | Strict record parsing, serial arithmetic, CN selection, inventories |
 | make test-stage2 | 21 | Backend admission and executable paths with spaces, custom root configuration, configuration checks without errexit, failed lock-owner writes, canonical paths, generations, concurrency, rollover/rollback, completed bootstrap and same-shell ownership/trap contracts |
 | make test-stage3 | 9 | Actual command adapters, batch input isolation, batch outcomes/receipts, FILE/CHAIN |
-| make test-stage4 | 18 | Trust/CRL errors, idempotent revocation, key-compromise response, read-only plans, failed refresh, root CRL display errors and empty/revoked lists |
+| make test-stage4 | 20 | Trust/CRL errors, idempotent revocation, decimal-lookalike serials, key-compromise response, read-only plans, failed refresh, root CRL display errors and empty/revoked lists |
 | make test-stage5 | 16 | Effective classical key matrix, ML-DSA-65 default path, optional post-quantum algorithms, ML-KEM rejection, minimal email refusal, SANs, names, configuration completeness |
 | make test-stage6 | 19 | Backend error reporting in quiet mode, Interrupted commits and index reads, missing post-quantum signing capability, killed issuer, preserved replacements, publication resume, rollover generator ownership and cleanup handoff |
 | make test-stage7 | 13 | Audit A01–A06, state loss, Make transport, key strength, SAN equality and UTF-8 |
 | make test-stage8 | 14 | Controlled cleanup, chain lifetime admission, DNS/IP/email/URI/subject and reference-time verification, CN-only batch and historical CRLs |
-| make test-stage9 | 9 | Preserving batch migration, mixed classical/post-quantum batches, fresh key parameters, source/profile admission and explicit compatibility mode |
+| make test-stage9 | 10 | Preserving batch migration, mixed classical/post-quantum batches, fresh key parameters, decimal-lookalike serials, source/profile admission and explicit compatibility mode |
 | make test-stage10 | 11 | Hold release, verified installation recovery and workspace relocation |
 | make test-stage11 | 17 | Persistence ordering/errors, signals during admission, excluded-path admission, durable checkpoints, backend kill, safe resumption and CRL read/write admission |
 | make test-stage12 | 8 | Authority categories, compiled EKUs, custom profiles/paths, immutable category, batch admission, post-signing fencing and explicit generic command |
-| make test-stage13 | 7 | Administrator hook opt-in, persistence scope, publication deadlines/cancellation and remote read-back validation |
-| make test-stage14 | 9 | Leaf inventories, status selection, stdout/file output, authority selectors and legacy resolution |
+| make test-stage13 | 8 | Administrator hook opt-in, persistence scope, publication deadlines/cancellation, including during hook startup, and remote read-back validation |
+| make test-stage14 | 10 | Leaf inventories, status selection, stdout/file output, authority selectors and legacy resolution, including with a failing sort |
 | make test-smoke | Integration workflow | Kinds, profiles, SANs, issuance, revocation, rekey, CLI examples and intermediate verification status before/after revocation |
 
 The numeric counts above inventory current `test_*` methods, not execution

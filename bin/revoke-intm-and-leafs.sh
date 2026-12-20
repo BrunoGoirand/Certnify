@@ -154,7 +154,7 @@ fi
 
 # Do not retry OpenSSL based on an error string: inspect durable state first.
 INT_SERIAL_HEX="$(openssl_serial "$INT_CERT")"
-parent_status="$(awk -F '\t' -v s="$INT_SERIAL_HEX" '$4==s{print $1}' "$ROOT_INDEX")"
+parent_status="$(index_field "$ROOT_INDEX" "$INT_SERIAL_HEX" 1)"
 [[ "$parent_status" == V || "$parent_status" == E || "$parent_status" == R ]] || die "Intermediate missing/ambiguous in root index"
 SAME_KEY_SERIALS=""; SAME_KEY_UNRESOLVED=0
 if is_compromise_reason "$REASON"; then
@@ -197,7 +197,7 @@ while IFS=$'\x1F' read -r status serial filename; do
   cert_path="$(authority_path "$DIR" "$filename")"
   resolve_leaf_issuer "$DIR" "$cert_path"
   if ossl ca -batch -config "$INT_CNF" -cert "$ISSUER_CERT" -keyfile "$ISSUER_KEY" -revoke "$cert_path" -crl_reason "$REASON"; then
-    after_status="$(awk -F '\t' -v s="$serial" '$4==s{print $1}' "$INT_INDEX")"
+    after_status="$(index_field "$INT_INDEX" "$serial" 1)"
     if [[ "$after_status" == R ]] && index_set_filename_for_revoked "$INT_INDEX" "$serial"; then
       ok=$((ok + 1))
       echo "[ITEM] serial=$serial status=completed"

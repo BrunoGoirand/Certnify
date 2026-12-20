@@ -729,12 +729,42 @@ write_ca_meta() {
   mv -f "$_tmp" "$OUT_FILE"
 }
 
+# Print one column of the index row with exactly this serial spelling. AWK
+# compares two numeric-looking values as decimal numbers, so 1000 equals 10E2:
+# every serial comparison must force text, here with a common prefix.
+index_field() {
+  local index_file="$1" serial="$2" column="$3"
+  PKI_ROW_SERIAL="$serial" PKI_ROW_COLUMN="$column" awk -F '\t' '
+    ("s" $4)==("s" ENVIRON["PKI_ROW_SERIAL"]) {print $(ENVIRON["PKI_ROW_COLUMN"]+0)}
+  ' "$index_file"
+}
+
+# Print the last argument in byte order. Built-in comparison only: a failing
+# external sort must not pass for an empty selection.
+lexical_max() {
+  local LC_ALL=C value max=""
+  for value in "$@"; do
+    if [[ "$value" > "$max" ]]; then max="$value"; fi
+  done
+  printf '%s' "$max"
+}
+
+# Print the newest legacy directory of a kind, or nothing when there is none.
+latest_legacy_dir() {
+  local kind="$1" candidates
+  shopt -s nullglob
+  candidates=("intm-${kind}-ca-legacy-"*)
+  shopt -u nullglob
+  (( ${#candidates[@]} )) || return 0
+  lexical_max "${candidates[@]}"
+}
+
 # --- Utility: set filename=unknown for a revoked serial in index.txt ---
 index_set_filename_for_revoked() {
   local index_file="$1" serial="$2"
   [[ -f "$index_file" ]] || return 1
-  awk -F'\t' -v s="$serial" 'BEGIN{FS=OFS="\t"} {
-    if ($1=="R" && $4==s && $5!="unknown") { $5="unknown" }
+  PKI_ROW_SERIAL="$serial" awk 'BEGIN{FS=OFS="\t"} {
+    if ($1=="R" && ("s" $4)==("s" ENVIRON["PKI_ROW_SERIAL"]) && $5!="unknown") { $5="unknown" }
     print
   }' "$index_file" > "${index_file}.tmp" && mv "${index_file}.tmp" "$index_file"
 }
@@ -899,11 +929,11 @@ openssl_serial() {
   "$OPENSSL" x509 -in "$cert" -noout -serial | sed 's/^serial=//'
 }
 
-# Met à jour index.txt : pour un serial au statut V, si filename=unknown -> filename=newcerts/<serial>.pem
+# Update index.txt: for a V row of this serial, filename=unknown becomes newcerts/<serial>.pem
 index_set_filename_for_valid() {
   local index_file="$1" serial_hex="$2"
-  awk -v s="$serial_hex" 'BEGIN{FS=OFS="\t"}
-    { if ($1=="V" && $4==s && $5=="unknown") $5=sprintf("newcerts/%s.pem", s); print }
+  PKI_ROW_SERIAL="$serial_hex" awk 'BEGIN{FS=OFS="\t"}
+    { if ($1=="V" && ("s" $4)==("s" ENVIRON["PKI_ROW_SERIAL"]) && $5=="unknown") $5="newcerts/" $4 ".pem"; print }
   ' "$index_file" > "$index_file.tmp" && mv "$index_file.tmp" "$index_file"
 }
 

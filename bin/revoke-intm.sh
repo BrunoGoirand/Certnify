@@ -85,7 +85,7 @@ SERIAL_HEX="$(openssl_serial "$TARGET")"
 # Only revocation of the current certificate disables issuance.
 affects_current=0
 [[ "$SERIAL_HEX" != "$CURRENT_SERIAL" ]] || affects_current=1
-before_status="$(awk -F '\t' -v s="$SERIAL_HEX" '$4==s{print $1}' "$ROOT_INDEX")"
+before_status="$(index_field "$ROOT_INDEX" "$SERIAL_HEX" 1)"
 [[ "$before_status" == V || "$before_status" == E || "$before_status" == R ]] || die "Intermediate is not uniquely recorded in root index"
 check_pair "$ROOT_DIR/root/certs/ca.cert.pem" "$ROOT_DIR/root/private/ca.key.pem"
 "$OPENSSL" verify -no_check_time -CAfile "$ROOT_DIR/root/certs/ca.cert.pem" "$TARGET" >/dev/null
@@ -113,7 +113,7 @@ else
   if ! ossl ca -batch -config "$ROOT_CNF" -revoke "$TARGET" -crl_reason "$REASON"; then
     die "Revocation backend failed; inspect root index (revocation may have committed); no automatic retry"
   fi
-  after_status="$(awk -F '\t' -v s="$SERIAL_HEX" '$4==s{print $1}' "$ROOT_INDEX")"
+  after_status="$(index_field "$ROOT_INDEX" "$SERIAL_HEX" 1)"
   [[ "$after_status" == R ]] || die "Unexpected root index state after revocation"
   index_set_filename_for_revoked "$ROOT_INDEX" "$SERIAL_HEX" || die "Revocation committed; index normalization failed"
 fi

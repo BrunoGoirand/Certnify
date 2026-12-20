@@ -173,6 +173,8 @@ hexadecimal carries, so values above signed 64-bit or floating-point precision
 boundaries remain exact. Larger numeric values and exhausted history fail before
 updating the counter. No truncation or removal of non-hexadecimal characters is
 performed. Leading zeros and letter case do not change serial identity.
+Every serial comparison is textual. Distinct serials that read as the same decimal
+number, such as `1000` and `10E2`, always select separate index rows.
 
 Missing index.txt, serial or crlnumber on an existing authority fails without
 recreating state. Only an absent or empty authority directory initializes counters

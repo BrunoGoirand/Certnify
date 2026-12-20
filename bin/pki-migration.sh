@@ -33,7 +33,7 @@ migration_load() {
   record="$(PKI_RECORD_SERIAL="$serial" CN="$cn" PKI_REQUIRE_CN=1 pki_records serial-target "$base/index.txt")"
   [[ -n "$record" ]] || die "Source serial $serial not found in $base/index.txt"
   IFS=$'\x1f' read -r serial locator <<< "$record"
-  row="$(INCLUDE_REVOKED=1 INCLUDE_EXPIRED=1 pki_records list "$base/index.txt" | PKI_SERIAL="$serial" awk -F '\t' '$1==ENVIRON["PKI_SERIAL"] {print $2}')"
+  row="$(INCLUDE_REVOKED=1 INCLUDE_EXPIRED=1 pki_records list "$base/index.txt" | PKI_SERIAL="$serial" awk -F '\t' '("s" $1)==("s" ENVIRON["PKI_SERIAL"]) {print $2}')"
   [[ "$row" == "$expiry" ]] || die "Source inventory expiry mismatch for serial $serial"
   MIGRATION_CERT="$(authority_path "$base" "newcerts/$serial.pem")"
   [[ -s "$MIGRATION_CERT" ]] || die "Missing original certificate: $MIGRATION_CERT"

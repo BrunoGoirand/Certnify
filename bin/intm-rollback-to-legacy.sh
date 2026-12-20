@@ -6,11 +6,7 @@ pki_begin
 check_config root
 if [[ -z "${LEGACY_DIR:-}" ]]; then
   : "${KIND:?KIND required}"
-  shopt -s nullglob
-  candidates=("intm-${KIND}-ca-legacy-"*)
-  shopt -u nullglob
-  (( ${#candidates[@]} )) || die "No legacy authority for $KIND"
-  LEGACY_DIR="$(printf '%s\n' "${candidates[@]}" | sort -r | head -n1)"
+  LEGACY_DIR="$(latest_legacy_dir "$KIND")"
   [[ -n "$LEGACY_DIR" ]] || die "No legacy authority for $KIND"
 fi
 LEGACY_DIR="$(resolve_authority "$LEGACY_DIR")"

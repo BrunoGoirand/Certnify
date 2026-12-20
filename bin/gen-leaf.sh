@@ -376,8 +376,8 @@ fi
 INT_SERIAL_HEX="$("$OPENSSL" x509 -in "$INT_CA_CERT" -noout -serial 2>/dev/null | sed 's/^serial=//' | tr '[:lower:]' '[:upper:]')"
 ROOT_INDEX="$ROOT_DIR/root/index.txt"
 if [[ -n "$INT_SERIAL_HEX" && -f "$ROOT_INDEX" ]]; then
-  INT_STATUS_IN_ROOT="$(awk -v s="$INT_SERIAL_HEX" 'BEGIN{FS=OFS="\t"} $4==s{print $1; exit}' "$ROOT_INDEX" || true)"
-  if [[ "$INT_STATUS_IN_ROOT" == "R" && "${ALLOW_SIGN_WITH_REVOKED_INT:-0}" != "1" ]]; then
+  INT_STATUS_IN_ROOT="$(index_field "$ROOT_INDEX" "$INT_SERIAL_HEX" 1)" || die "Cannot read root index: $ROOT_INDEX"
+  if [[ "$INT_STATUS_IN_ROOT" == *R* && "${ALLOW_SIGN_WITH_REVOKED_INT:-0}" != "1" ]]; then
     die "Intermediate '$INT_DIR' is revoked in root (serial=$INT_SERIAL_HEX). Refusing to issue. Set ALLOW_SIGN_WITH_REVOKED_INT=1 to override."
   fi
 fi
@@ -605,9 +605,7 @@ fi
 SERIAL_HEX_ACTUAL="$(printf '%s' "${SERIAL_HEX_ACTUAL:-}" | tr -d '\r\n' | tr '[:lower:]' '[:upper:]')"
 
 if [[ -n "$SERIAL_HEX_ACTUAL" && -f "$INT_INDEX" ]]; then
-  index_set_filename_for_valid "$INT_INDEX" "$SERIAL_HEX_ACTUAL" || true
-  awk -v s="$SERIAL_HEX_ACTUAL" 'BEGIN{FS=OFS="\t"} { if ($1=="V" && $4==s && $5=="unknown") $5=sprintf("newcerts/%s.pem", s); print }' \
-    "$INT_INDEX" > "$INT_INDEX.tmp" && mv "$INT_INDEX.tmp" "$INT_INDEX"
+  index_set_filename_for_valid "$INT_INDEX" "$SERIAL_HEX_ACTUAL"
 fi
 
 recovery_phase "issuance-committed serial=$SERIAL_HEX_ACTUAL"

@@ -104,7 +104,7 @@ if [[ -z "$TARGET" && -n "$CN" ]]; then
   serial_uc="$(pki_records revoke "$INDEX_LOCAL")" || exit 1
   TARGET="newcerts/${serial_uc}.pem"
   if [[ ! -f "$TARGET" ]]; then
-    candidate="$(awk -F '\t' -v s="$serial_uc" '$4==s{print $5;exit}' "$INDEX_LOCAL")"
+    candidate="$(index_field "$INDEX_LOCAL" "$serial_uc" 5)"
     [[ -n "$candidate" && "$candidate" != "unknown" && -f "$candidate" ]] \
       || die "Missing indexed certificate for serial $serial_uc; use FILE explicitly"
     TARGET="$candidate"
@@ -123,7 +123,7 @@ SERIAL_HEX="$(openssl_serial "$TARGET")"
 [[ -n "$SERIAL_HEX" ]] || die "Unable to read serial from $TARGET"
 SERIAL_HEX="$(printf '%s' "$SERIAL_HEX" | tr '[:lower:]' '[:upper:]')"
 
-before_status="$(awk -F'\t' -v s="$SERIAL_HEX" '$4==s{st=$1} END{if (st!="") print st}' "$INDEX_LOCAL" || true)"
+before_status="$(index_field "$INDEX_LOCAL" "$SERIAL_HEX" 1)"
 [[ "$before_status" == V || "$before_status" == E || "$before_status" == R ]] || die "Certificate is not uniquely recorded in issuer index"
 
 # Resolve the signing generation cryptographically before any database mutation.
@@ -154,7 +154,7 @@ else
   if ! ossl ca -batch -config "$CNF" -cert "$ISSUER_CERT" -keyfile "$ISSUER_KEY" -revoke "$TARGET" -crl_reason "$REASON"; then
     die "Revocation backend failed for $SERIAL_HEX; inspect index (revocation may have committed); no automatic retry"
   fi
-  after_status="$(awk -F '\t' -v s="$SERIAL_HEX" '$4==s{print $1}' "$INDEX_LOCAL")"
+  after_status="$(index_field "$INDEX_LOCAL" "$SERIAL_HEX" 1)"
   [[ "$after_status" == R ]] || die "Unexpected database state after revocation: $SERIAL_HEX"
   index_set_filename_for_revoked "$INDEX_LOCAL" "$SERIAL_HEX" || die "Revocation committed; index normalization failed"
 fi

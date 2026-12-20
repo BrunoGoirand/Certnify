@@ -38,7 +38,8 @@ Both transitions use the common layout and legacy import rules in
 ## Inventory source and output selection
 
 Explicit INT_DIR selects the source. Otherwise KIND selects the latest legacy
-directory, falling back to active. Include V rows and optionally R/E via
+directory, falling back to active only when no legacy directory exists. The latest
+directory is the last name in byte order, compared without an external sort. Include V rows and optionally R/E via
 INCLUDE_REVOKED/INCLUDE_EXPIRED; listing does not run expiry maintenance or prove
 cryptographic issuer ownership. The strict four-column format and staged output
 replacement are specified in chapter 03. OUT=- emits TSV only, diagnostics to stderr.
@@ -221,7 +222,8 @@ killed on timeout, cancellation and completion; adapters must not daemonize.
 SIGTERM/SIGINT cancellation of the publication helper propagates independently
 of OS-error retry handling. During an upload or read-back it stops the sequence,
 reports the current artifact as failed and exits nonzero after process-group
-cleanup; that artifact must not subsequently be reported as verified.
+cleanup; that artifact must not subsequently be reported as verified. A signal
+received while a hook is starting takes effect once its process group can be stopped.
 Cancellation does not roll back completed local or remote writes.
 The workspace lock remains held to keep local CRL state stable. After transfer,
 local fingerprints and CRL resume state are checked again. A timed-out attempt

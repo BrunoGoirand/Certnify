@@ -313,17 +313,17 @@ qualification distincte sur chaque pile de stockage ; l’arrêt de processus et
 | make test-stage1 | 10 | Analyse stricte des enregistrements, arithmétique des numéros de série, sélection par CN, inventaires |
 | make test-stage2 | 21 | Admission du backend et chemins d’exécutable avec espaces, configuration racine personnalisée, contrôles de configuration sans errexit, échecs d’écriture du propriétaire de verrou, chemins canoniques, générations, concurrence, rollover/rollback, initialisation achevée et contrats de propriété et de traps dans le même shell |
 | make test-stage3 | 9 | Adaptateurs de commande réels, isolation de l’entrée des lots, résultats et reçus de lots, FILE/CHAIN |
-| make test-stage4 | 18 | Erreurs de confiance et de CRL, révocation idempotente, réponse à une compromission de clé, aperçus en lecture seule, actualisation en échec, erreurs d’affichage de la CRL racine et listes vides ou révoquées |
+| make test-stage4 | 20 | Erreurs de confiance et de CRL, révocation idempotente, numéros de série d’apparence décimale identique, réponse à une compromission de clé, aperçus en lecture seule, actualisation en échec, erreurs d’affichage de la CRL racine et listes vides ou révoquées |
 | make test-stage5 | 16 | Matrice effective des clés classiques, parcours par défaut ML-DSA-65, algorithmes post-quantiques facultatifs, refus de ML-KEM, refus de l’appel email minimal, SAN, noms, complétude de la configuration |
 | make test-stage6 | 19 | Signalement des erreurs du backend en mode silencieux, Validations et lectures d’index interrompues, capacité de signature post-quantique absente, émetteur tué, remplacements préservés, reprise de publication, propriété du générateur de rollover et transmission du nettoyage |
 | make test-stage7 | 13 | Audit A01–A06, perte d’état, transport Make, robustesse des clés, égalité des SAN et UTF-8 |
 | make test-stage8 | 14 | Nettoyage contrôlé, admission de la durée de chaîne, vérification DNS/IP/email/URI/sujet et à un instant de référence, lot limité au CN et CRL historiques |
-| make test-stage9 | 9 | Migration par lot avec préservation, lots mixtes classiques et post-quantiques, paramètres de nouvelles clés, admission des sources et profils et mode de compatibilité explicite |
+| make test-stage9 | 10 | Migration par lot avec préservation, lots mixtes classiques et post-quantiques, paramètres de nouvelles clés, numéros de série d’apparence décimale identique, admission des sources et profils et mode de compatibilité explicite |
 | make test-stage10 | 11 | Levée de suspension, reprise d’installation vérifiée et déplacement de l’espace de travail |
 | make test-stage11 | 17 | Ordre et erreurs de persistance, signaux pendant l’admission, admission des chemins exclus, points de reprise durables, backend tué, reprise sûre et admission CRL en lecture et en écriture |
 | make test-stage12 | 8 | Catégories d’autorités, EKU compilés, profils et chemins personnalisés, catégorie immuable, admission de lot, barrière après signature et commande générique explicite |
-| make test-stage13 | 7 | Autorisation explicite des hooks d’administrateur, périmètre de persistance, échéances et annulation de publication, validation par relecture distante |
-| make test-stage14 | 9 | Inventaires de certificats finaux, sélection par statut, sortie stdout et fichier, sélecteurs d’autorité et résolution historique |
+| make test-stage13 | 8 | Autorisation explicite des hooks d’administrateur, périmètre de persistance, échéances et annulation de publication, y compris au démarrage d’un hook, validation par relecture distante |
+| make test-stage14 | 10 | Inventaires de certificats finaux, sélection par statut, sortie stdout et fichier, sélecteurs d’autorité et résolution historique, y compris avec un tri défaillant |
 | make test-smoke | Parcours d’intégration | Types, profils, SAN, émission, révocation, remplacement de clé, exemples en ligne de commande et statut de vérification d’un intermédiaire avant et après révocation |
 
 Les nombres ci-dessus recensent les méthodes `test_*` actuelles, pas des résultats d’exécution ni des décomptes de

@@ -190,6 +190,9 @@ Des valeurs numériques supérieures et un historique épuisé échouent avant l
 du compteur. Aucune troncature ni suppression de caractères non hexadécimaux n’est
 effectuée. Les zéros initiaux et la casse des lettres ne changent pas l’identité d’un
 numéro.
+Toute comparaison de numéros de série est textuelle. Des numéros distincts qui se lisent comme
+le même nombre décimal, tels que `1000` et `10E2`, sélectionnent toujours des lignes d’index
+distinctes.
 
 L’absence d’index.txt, de serial ou de crlnumber dans une autorité existante provoque un
 échec sans recréer l’état. Seul un répertoire d’autorité absent ou vide initialise les

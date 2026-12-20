@@ -265,7 +265,8 @@ intm_revoked_auto=0
 if [[ -f "$CANON_CERT" && -f "$ROOT_INDEX" ]]; then
   prev_serial="$("$OPENSSL" x509 -in "$CANON_CERT" -noout -serial 2>/dev/null | sed 's/^serial=//' | tr '[:lower:]' '[:upper:]' || true)"
   if [[ -n "$prev_serial" ]]; then
-    if awk -F'\t' -v s="$prev_serial" '$1=="R" && $4==s {found=1} END{exit(!found)}' "$ROOT_INDEX"; then
+    prev_status="$(index_field "$ROOT_INDEX" "$prev_serial" 1)" || die "Cannot read root index: $ROOT_INDEX"
+    if [[ "$prev_status" == *R* ]]; then
       intm_revoked_auto=1
       dbg "Detected previous intermediate revoked in ROOT (serial=$prev_serial)"
     fi
@@ -417,9 +418,7 @@ SERIAL_HEX_ACTUAL="$(printf '%s' "${SERIAL_HEX_ACTUAL:-}" | tr -d '\r\n' | tr '[
 dbg "Issued intermediate serial=${SERIAL_HEX_ACTUAL:-<unknown>}"
 
 if [[ -n "$SERIAL_HEX_ACTUAL" && -f "$ROOT_INDEX" ]]; then
-  index_set_filename_for_valid "$ROOT_INDEX" "$SERIAL_HEX_ACTUAL" || true
-  awk -v s="$SERIAL_HEX_ACTUAL" 'BEGIN{FS=OFS="\t"} { if ($1=="V" && $4==s && $5=="unknown") $5=sprintf("newcerts/%s.pem", s); print }' \
-    "$ROOT_INDEX" > "$ROOT_INDEX.tmp" && mv "$ROOT_INDEX.tmp" "$ROOT_INDEX"
+  index_set_filename_for_valid "$ROOT_INDEX" "$SERIAL_HEX_ACTUAL"
 fi
 
 recovery_phase "issuance-committed serial=$SERIAL_HEX_ACTUAL"
