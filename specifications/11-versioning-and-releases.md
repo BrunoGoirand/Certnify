@@ -66,16 +66,30 @@ git remote -v
 git show HEAD:VERSION
 ```
 
-Replace `vX.Y.Z` below with `v` followed by the committed VERSION. Run each
-command separately and stop if it fails:
+Release tags must be signed. Configure the maintainer's signing key in this checkout
+once; the path below is an example:
 
 ```sh
-git tag -a vX.Y.Z -m "Release vX.Y.Z"
+git config --local gpg.format ssh
+git config --local user.signingkey "$HOME/.ssh/release_key.pub"
+git config --local tag.gpgSign true
+```
+
+Replace `vX.Y.Z` below with `v` followed by the committed VERSION, and
+`ALLOWED_SIGNERS` with the absolute path of a file listing the trusted maintainer keys,
+in the `ssh-keygen` allowed signers format. Run each command separately and stop if it
+fails:
+
+```sh
+git tag -s vX.Y.Z -m "Release vX.Y.Z"
+git -c gpg.ssh.allowedSignersFile=ALLOWED_SIGNERS verify-tag vX.Y.Z
 git push origin vX.Y.Z
 ```
 
-The first command creates an annotated tag on HEAD. The second publishes that
-specific tag to GitHub. Verify its remote presence with:
+The first command creates a signed annotated tag on HEAD and fails without a usable
+key. The second must report a good signature; it fails on an unsigned tag. The third
+publishes that specific tag to GitHub. Never replace or re-sign a published tag:
+release a new version. Verify its remote presence with:
 
 ```sh
 git ls-remote --exit-code --tags origin refs/tags/vX.Y.Z
@@ -129,6 +143,8 @@ destination (network read access is required), without modifying VERSION, commit
 or tags. Without this flag, the command increments VERSION
 through the existing helper, commits only VERSION as `Release vX.Y.Z`, creates
 an annotated tag and pushes only that tag to origin's single push destination.
+The tag is signed only if `tag.gpgSign` is enabled as described above: the command
+neither requires nor checks a signature, so confirm that configuration first.
 It verifies the remote tag object. No branch is pushed and no GitHub Release or
 asset is created. The commit is available through the tag; the branch can be
 pushed separately. Git authentication and configured author/committer identity

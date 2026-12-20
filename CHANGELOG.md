@@ -5,6 +5,25 @@ validation scope. Toolkit versions are independent of OpenSSL and PKI data forma
 
 ## Unreleased
 
+## 4.0.1 — 2026-12-20
+
+This release does not change the toolkit's behavior: scripts, profiles and the Makefile
+are identical to 4.0.0. Coming from 3.x, read the 4.0.0 breaking changes and upgrade
+steps below first.
+
+### Changed
+
+- Release tags are now signed. The `v4.0.0` tag is not signed and stays unchanged; 4.0.1
+  provides the same toolkit under a signed tag.
+- The release procedure, in English and French, requires a signed tag and its
+  verification before the push.
+
+### Validation
+
+The release and versioning documentation is the only other change. The source packaging,
+versioning and release suites ran on macOS with OpenSSL 4.1.1. The validation of 4.0.0
+covers the toolkit itself.
+
 ## 4.0.0 — 2026-12-20
 
 Upgrade promptly: this release fixes a revocation that could report success without

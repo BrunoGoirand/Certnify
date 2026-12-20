@@ -63,16 +63,30 @@ git remote -v
 git show HEAD:VERSION
 ```
 
-Remplacer `vX.Y.Z` ci-dessous par `v` suivi du VERSION commité. Exécuter chaque
-commande séparément et s’arrêter en cas d’échec :
+Les tags de release doivent être signés. Configurer une seule fois la clé de signature
+du mainteneur dans ce dépôt ; le chemin ci-dessous est un exemple :
 
 ```sh
-git tag -a vX.Y.Z -m "Release vX.Y.Z"
+git config --local gpg.format ssh
+git config --local user.signingkey "$HOME/.ssh/release_key.pub"
+git config --local tag.gpgSign true
+```
+
+Remplacer `vX.Y.Z` ci-dessous par `v` suivi du VERSION commité, et `ALLOWED_SIGNERS`
+par le chemin absolu d’un fichier listant les clés de mainteneur de confiance, au format
+« allowed signers » de `ssh-keygen`. Exécuter chaque commande séparément et s’arrêter en
+cas d’échec :
+
+```sh
+git tag -s vX.Y.Z -m "Release vX.Y.Z"
+git -c gpg.ssh.allowedSignersFile=ALLOWED_SIGNERS verify-tag vX.Y.Z
 git push origin vX.Y.Z
 ```
 
-La première commande crée un tag annoté sur HEAD. La seconde publie ce tag précis
-sur GitHub. Vérifier sa présence distante avec :
+La première commande crée un tag annoté signé sur HEAD et échoue sans clé utilisable.
+La deuxième doit signaler une signature valide ; elle échoue sur un tag non signé. La
+troisième publie ce tag précis sur GitHub. Ne jamais remplacer ni re-signer un tag
+publié : publier une nouvelle version. Vérifier sa présence distante avec :
 
 ```sh
 git ls-remote --exit-code --tags origin refs/tags/vX.Y.Z
@@ -122,7 +136,9 @@ destination de push d’origin (accès réseau en lecture nécessaire), sans mod
 VERSION, les commits ni les tags. Sans cette option, la commande incrémente VERSION
 via l’utilitaire existant, commite uniquement VERSION sous `Release vX.Y.Z`, crée
 le tag annoté et pousse uniquement ce tag vers l’unique destination de push
-d’origin. L’objet tag distant est vérifié. Aucune branche n’est poussée ; aucune
+d’origin. Le tag n’est signé que si `tag.gpgSign` est activé comme indiqué ci-dessus :
+la commande n’exige et ne contrôle aucune signature ; vérifier d’abord cette
+configuration. L’objet tag distant est vérifié. Aucune branche n’est poussée ; aucune
 GitHub Release ni pièce jointe n’est créée. Le commit est accessible via le tag ;
 la branche peut être poussée séparément. L’authentification Git et l’identité
 auteur/commiteur doivent être disponibles. La commande ne lance pas les tests
