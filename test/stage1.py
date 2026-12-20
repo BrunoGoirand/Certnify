@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Stage-1 parsing and selection regressions; disposable data only."""
 import os
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -111,6 +112,32 @@ class Records(unittest.TestCase):
         for dn in ['sample\\', 'sample/CN=second', r'sample\xZZ']:
             r = self.parse('list', row(cn=dn))
             self.assertNotEqual(r.returncode, 0)
+
+    def test_lookalike_serials_on_every_installed_awk(self):
+        # AWK implementations differ on numeric strings; gawk and mawk are optional.
+        workspace = self.base / 'workspace'
+        copy_sources(SOURCE, workspace)
+        index = workspace / 'sample.txt'
+        initial = row('1000', filename='a') + row('10E2', status='R', expiry='280101000000Z', filename='b') + row('1E03', filename='c')
+        script = ('source bin/pki-env.sh; for s in 1000 10E2 1E03; do index_field sample.txt "$s" 1; '
+                  'PKI_RECORD_SERIAL="$s" pki_records serial-expiry sample.txt; done; '
+                  'index_set_filename_for_revoked sample.txt 1000; index_set_filename_for_revoked sample.txt 10E2')
+        for name in ('awk', 'gawk', 'mawk'):
+            backend = shutil.which(name)
+            if backend is None:
+                continue
+            with self.subTest(awk=name):
+                tools = self.base / name
+                tools.mkdir()
+                (tools / 'awk').symlink_to(backend)
+                index.write_text(initial)
+                r = subprocess.run(['/bin/bash', '-c', script], cwd=workspace, capture_output=True, text=True,
+                                   env=dict(self.env, PATH=str(tools) + ':' + self.env['PATH']))
+                self.assertEqual(r.returncode, 0, r.stderr)
+                self.assertEqual(r.stdout.splitlines(), [
+                    'V', '1000\x1f2027-01-01T00:00:00Z', 'R', '10E2\x1f2028-01-01T00:00:00Z',
+                    'V', '1E03\x1f2027-01-01T00:00:00Z'])
+                self.assertEqual([line.split('\t')[4] for line in index.read_text().splitlines()], ['a', 'unknown', 'c'])
 
     def test_failed_repair_does_not_mutate_files(self):
         workspace = self.base / 'workspace'

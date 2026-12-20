@@ -56,7 +56,7 @@ ossl() {
   run_quiet "$OPENSSL" "$@"
 }
 
-# Fallback local si pki-env.sh ne fournit pas in_csv
+# Local fallback when pki-env.sh does not provide in_csv
 if ! declare -F in_csv >/dev/null 2>&1; then
   in_csv() {
     local needle="$1" list="$2"
@@ -66,7 +66,7 @@ if ! declare -F in_csv >/dev/null 2>&1; then
   }
 fi
 
-# Normalisation INT_DIR compatible avec le reste du toolkit
+# Normalize INT_DIR like the rest of the toolkit
 
 
 # ---------------------------

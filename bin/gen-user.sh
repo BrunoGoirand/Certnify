@@ -9,7 +9,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" && pwd)"
 # shellcheck source=bin/pki-env.sh
 source "${SCRIPT_DIR}/pki-env.sh"
 
-# CN requis (sinon gen-leaf le vérifiera plus loin au moment du DN)
+# Require CN here; gen-leaf would otherwise only check it when building the DN
 : "${CN:?Common Name (CN) required}"
 
 env ACTION="user" CN="${CN}" \

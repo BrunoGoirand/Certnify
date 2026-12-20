@@ -112,9 +112,10 @@ jobs:
         with:
           persist-credentials: false
       # setup-python provides no Python 3.8 for Apple silicon.
-      - name: Install Python 3.8 and OpenSSL 3.x
+      # Stage 1 compares serial handling on every installed AWK.
+      - name: Install Python 3.8, OpenSSL 3.x and alternative AWKs
         run: |
-          brew install openssl@3 uv
+          brew install openssl@3 uv gawk mawk
           uv python install 3.8
           dirname "$(uv python find 3.8)" >> "$GITHUB_PATH"
           echo "OPENSSL=$(brew --prefix openssl@3)/bin/openssl" >> "$GITHUB_ENV"
@@ -122,6 +123,7 @@ jobs:
         run: |
           python3 --version | tee /dev/stderr | grep '^Python 3\.8\.'
           "$OPENSSL" version | tee /dev/stderr | grep '^OpenSSL 3\.'
+          command -v gawk mawk
       - name: Run the selected suites
         run: |
           failed=""

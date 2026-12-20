@@ -28,12 +28,11 @@ migration_compare() {
 }
 
 migration_load() {
-  local base="$1" serial="$2" cn="$3" expiry="$4" record locator policy hash public_text algorithm row subject cert_expiry public_algorithm
+  local base="$1" serial="$2" cn="$3" expiry="$4" record policy hash public_text algorithm row subject cert_expiry public_algorithm
   base="$(resolve_authority "$base")"
-  record="$(PKI_RECORD_SERIAL="$serial" CN="$cn" PKI_REQUIRE_CN=1 pki_records serial-target "$base/index.txt")"
+  record="$(PKI_RECORD_SERIAL="$serial" CN="$cn" PKI_REQUIRE_CN=1 pki_records serial-expiry "$base/index.txt")"
   [[ -n "$record" ]] || die "Source serial $serial not found in $base/index.txt"
-  IFS=$'\x1f' read -r serial locator <<< "$record"
-  row="$(INCLUDE_REVOKED=1 INCLUDE_EXPIRED=1 pki_records list "$base/index.txt" | PKI_SERIAL="$serial" awk -F '\t' '("s" $1)==("s" ENVIRON["PKI_SERIAL"]) {print $2}')"
+  IFS=$'\x1f' read -r serial row <<< "$record"
   [[ "$row" == "$expiry" ]] || die "Source inventory expiry mismatch for serial $serial"
   MIGRATION_CERT="$(authority_path "$base" "newcerts/$serial.pem")"
   [[ -s "$MIGRATION_CERT" ]] || die "Missing original certificate: $MIGRATION_CERT"

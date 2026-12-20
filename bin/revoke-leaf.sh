@@ -40,7 +40,7 @@ if [[ "$DEBUG" == "1" ]]; then
 fi
 dbg(){ [[ "$DEBUG" == "1" ]] && echo "[DBG ] $*" >&2 || true; }
 
-# --- Helpers (alignés avec verify.sh) ---
+# --- Helpers (aligned with verify.sh) ---
 
 safe(){ local s="$1"; s="${s//[^A-Za-z0-9._-]/_}"; while [[ "$s" == *"__"* ]]; do s="${s//__/_}"; done; s="${s##_}"; s="${s%%_}"; echo "$s"; }
 ossl(){

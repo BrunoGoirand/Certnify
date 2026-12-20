@@ -487,7 +487,7 @@ if [[ -n "$SERIAL_HEX_ACTUAL" ]]; then
 fi
 
 # ---------------------------
-# Écrire le fichier metadata en lecture seule de l'intermédiaire
+# Write the read-only metadata file of the intermediate
 # ---------------------------
 INT_CERT="$CANON_CERT"
 INT_KEY="$KEY_PATH"
@@ -519,7 +519,7 @@ if [[ -f "$DISABLED_FLAG" ]]; then
   info "Issuance re-enabled for ${INT_DIR}: removed ${DISABLED_FLAG}"
 fi
 
-# --- Résoudre DIR de façon sûre (set -u safe) ---
+# --- Resolve DIR safely (set -u safe) ---
 DIR="$INT_DIR"
 if [[ -z "${DIR:-}" ]]; then
   if [[ -n "${INT_DIR:-}" ]]; then
@@ -527,7 +527,7 @@ if [[ -z "${DIR:-}" ]]; then
   elif [[ -n "${KIND:-}" ]]; then
     DIR="intm-${KIND}-ca"
   elif [[ -d "./certs" && -f "./openssl.cnf" ]]; then
-    # fallback si le script est lancé depuis le dossier de l'intermédiaire
+    # fallback when the script runs from the intermediate directory
     DIR="."
   else
     die "DIR non défini. Spécifie INT_DIR=... ou KIND=... (ex: INT_DIR=intm-web-ca)."
@@ -535,7 +535,7 @@ if [[ -z "${DIR:-}" ]]; then
 fi
 
 # ---------------------------
-# Tests d’intégrité post-émission (INTERMÉDIAIRE)
+# Post-issuance integrity checks (INTERMEDIATE)
 # ---------------------------
 ROOT_CRT="root/certs/ca.cert.pem"
 INT_CRT="$DIR/certs/ca.cert.pem"
