@@ -23,6 +23,16 @@ validation scope. Toolkit versions are independent of OpenSSL and PKI data forma
 
 ### Fixed
 
+- **Security:** serials that read as the same decimal number, such as `1000` and `10E2`,
+  are no longer confused. When one was already revoked, revoking the other could report
+  success while the certificate stayed valid and absent from the CRL; other orders failed
+  after committing, without refreshing the CRL. Issuance checks and preserving migrations
+  were also affected. An authority with consecutive serials is exposed from its 227th
+  certificate. Compare past revocations with the status in `index.txt`, and repeat the
+  revocation of any certificate still marked `V`.
+- A failing `sort` no longer makes inventory export or batch reissuance use the active
+  authority instead of the newest legacy one.
+- Cancelling a CRL publication while a hook is starting no longer leaves that hook running.
 - Makefile examples no longer use intermediate names that the toolkit rejects.
 - Leaf issuance refuses to reuse a key whose certificate was revoked for compromise.
   **Behavior change:** pass `FORCE_NEW_KEY=1` to issue with a new key.

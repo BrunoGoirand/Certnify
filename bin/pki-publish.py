@@ -19,6 +19,19 @@ class PublicationCancelled(Exception):
     """Explicit cancellation must not be swallowed by OS-error retry handlers."""
 
 
+# A cancellation raised while Popen runs would lose the only reference to a hook
+# that has already started. Record it until run_hook owns the process group.
+starting = False
+cancelled = False
+
+
+def interrupted(signum, frame):
+    global cancelled
+    cancelled = True
+    if not starting:
+        raise PublicationCancelled('Publication interrupted')
+
+
 def timeout_value(value):
     if not value.isascii() or not value.isdecimal() or not 1 <= int(value) <= 3600:
         raise ValueError('PUBLISH_TIMEOUT must be an integer from 1 to 3600 seconds')
@@ -36,14 +49,22 @@ def fingerprint(path):
 
 
 def run_hook(command, filename, deadline, expected=None):
+    global starting
     remaining = deadline - time.monotonic()
     if remaining <= 0:
         raise ValueError('Publication deadline exceeded')
     command = command.replace('%FILE%', shlex.quote(filename))
-    process = subprocess.Popen(['bash', '-c', command], start_new_session=True,
-                               stdin=subprocess.DEVNULL,
-                               stdout=subprocess.PIPE if expected is not None else sys.stderr)
+    process = None
     try:
+        starting = True
+        try:
+            process = subprocess.Popen(['bash', '-c', command], start_new_session=True,
+                                       stdin=subprocess.DEVNULL,
+                                       stdout=subprocess.PIPE if expected is not None else sys.stderr)
+        finally:
+            starting = False
+        if cancelled:
+            raise PublicationCancelled('Publication interrupted')
         if expected is not None:
             digest = hashlib.sha256()
             size = 0
@@ -72,17 +93,18 @@ def run_hook(command, filename, deadline, expected=None):
     finally:
         # Also reap ordinary background descendants on success. Hooks must not
         # daemonize or escape the group; this runner is not a security sandbox.
-        try:
-            os.killpg(process.pid, signal.SIGKILL)
-        except ProcessLookupError:
-            pass
-        except PermissionError:
-            # macOS reports EPERM when the exited group leader is not yet reaped.
-            if process.poll() is None:
-                raise
-        process.wait()
-        if process.stdout is not None:
-            process.stdout.close()
+        if process is not None:
+            try:
+                os.killpg(process.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            except PermissionError:
+                # macOS reports EPERM when the exited group leader is not yet reaped.
+                if process.poll() is None:
+                    raise
+            process.wait()
+            if process.stdout is not None:
+                process.stdout.close()
 
 
 def main():
@@ -116,8 +138,6 @@ def main():
 
 
 if __name__ == '__main__':
-    def interrupted(signum, frame):
-        raise PublicationCancelled('Publication interrupted')
     signal.signal(signal.SIGTERM, interrupted)
     signal.signal(signal.SIGINT, interrupted)
     try:

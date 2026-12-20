@@ -10,43 +10,36 @@ source "$(dirname "$0")/pki-env.sh"
 pki_begin read
 
 # ------------------------------------------------------------
-# Liste les leafs émis par un intermédiaire (depuis index.txt)
-# Par défaut, cible le LEGACY le plus récent (post-rollover).
+# List the leaves issued by an intermediate (from index.txt).
+# Defaults to the newest LEGACY authority (after a rollover).
 #
-# Entrées (env):
-#   KIND=web|auth|code|smime|archive   (ou INT_DIR=... pour forcer)
-#   INT_DIR="intm-web-ca-legacy-<TS>"  (prioritaire si fourni)
-#   INCLUDE_REVOKED=0                  (1 pour inclure R)
-#   INCLUDE_EXPIRED=0                  (1 pour inclure E)
-#   OUT=out/web-leafs-<TS>.tsv         (optionnel; auto si vide)
+# Inputs (env):
+#   KIND=web|auth|code|smime|archive   (or INT_DIR=... to select explicitly)
+#   INT_DIR="intm-web-ca-legacy-<TS>"  (takes precedence when set)
+#   INCLUDE_REVOKED=0                  (1 includes R rows)
+#   INCLUDE_EXPIRED=0                  (1 includes E rows)
+#   OUT=out/web-leafs-<TS>.tsv         (optional; automatic when empty)
 #
-# Sortie TSV:
+# TSV output:
 #   SERIAL \t NOTAFTER(UTC) \t CN \t CERT_PATH
 # ------------------------------------------------------------
 
 : "${INCLUDE_REVOKED:=0}"
 : "${INCLUDE_EXPIRED:=0}"
 
-# 1) Résoudre le répertoire source (legacy le plus récent par défaut)
+# 1) Resolve the source directory (newest legacy by default)
 ts=""
 if [[ -n "${INT_DIR:-}" ]]; then
-  : # on respecte INT_DIR tel quel
+  : # keep the explicit INT_DIR
 else
   [[ -n "${KIND:-}" ]] || die "Spécifie INT_DIR=... ou KIND=..."
-  # Cherche le legacy le plus récent
-  shopt -s nullglob
-  legacy_dirs=("intm-${KIND}-ca-legacy-"*)
-  shopt -u nullglob
-  latest_legacy=""
-  if (( ${#legacy_dirs[@]} )); then
-    latest_legacy="$(printf '%s\n' "${legacy_dirs[@]}" | sort -r | head -n1 || true)"
-  fi
+  latest_legacy="$(latest_legacy_dir "$KIND")"
   if [[ -n "$latest_legacy" ]]; then
     INT_DIR="$latest_legacy"
-    # extrait le timestamp après "-legacy-"
-    ts="$(sed -n 's/^intm-'"${KIND}"'-ca-legacy-\(.*\)$/\1/p' <<<"$latest_legacy" || true)"
+    # The default output name carries the suffix after "-legacy-".
+    ts="${latest_legacy#intm-"${KIND}"-ca-legacy-}"
   else
-    # Pas de legacy → lire l'actif
+    # No legacy authority: read the active one
     INT_DIR="intm-${KIND}-ca"
   fi
 fi
@@ -56,12 +49,12 @@ check_authority_paths "$INT_DIR"
 INDEX="${INT_DIR}/index.txt"
 [[ -f "$INDEX" ]] || die "index.txt introuvable: $INDEX"
 
-# 2) Déduire KIND si absent (utile pour nommer OUT)
+# 2) Infer a missing KIND (used to name OUT)
 if [[ -z "${KIND:-}" ]]; then
   KIND="$(sed -n 's/^intm-\([^/]*\)-ca.*$/\1/p' <<<"$(basename "$INT_DIR")" || true)"
 fi
 
-# 3) Nom du fichier de sortie (respecte OUT si fourni)
+# 3) Output file name (an explicit OUT is kept)
 if [[ -z "${OUT:-}" ]]; then
   if [[ -n "$ts" && -n "${KIND:-}" ]]; then
     OUT="out/${KIND}-leafs-${ts}.tsv"

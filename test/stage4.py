@@ -245,6 +245,46 @@ class Revocation(unittest.TestCase):
         self.assertEqual(self.public(self.ca / 'newcerts/1003.pem'), self.public(self.ca / 'newcerts/1004.pem'))
         self.make('server', 'CN=other.example')
 
+    def test_decimal_lookalike_serials_stay_distinct_for_leaves(self):
+        # AWK reads both 1000 and 10E2 as one thousand unless text is forced.
+        (self.ca / 'serial').write_text('10E2\n')
+        self.make('server', 'CN=lookalike.example')
+        def rows():
+            lines = (self.ca / 'index.txt').read_text().splitlines()
+            return {f[3]: (f[0], f[4]) for f in (line.split('\t') for line in lines)}
+        self.assertEqual(rows(), {'1000': ('V', 'newcerts/1000.pem'), '10E2': ('V', 'newcerts/10E2.pem')})
+        initial = (self.ca / 'index.txt').read_text()
+        for order in (('10E2', '1000'), ('1000', '10E2')):
+            with self.subTest(order=order):
+                (self.ca / 'index.txt').write_text(initial)
+                self.make('revoke', 'KIND=web', 'SERIAL=' + order[0], 'REASON=keyCompromise')
+                self.assertEqual(rows()[order[0]], ('R', 'unknown'))
+                self.assertEqual(rows()[order[1]], ('V', 'newcerts/' + order[1] + '.pem'))
+                r = self.make('revoke', 'KIND=web', 'SERIAL=' + order[1], 'REASON=keyCompromise')
+                self.assertNotIn('already revoked', r.stdout + r.stderr)
+                self.assertEqual({status for status, _ in rows().values()}, {'R'})
+                crl = self.run_cmd([self.backend, 'crl', '-in', str(self.ca / 'crl/ca.crl.pem'), '-noout', '-text']).stdout
+                self.assertEqual({line.split(':')[1].strip() for line in crl.splitlines() if 'Serial Number:' in line},
+                                 {'1000', '10E2'})
+        # Bulk revocation checks each committed row the same way.
+        (self.ca / 'index.txt').write_text(initial)
+        r = self.make('revoke-intm-and-leafs', 'KIND=web')
+        self.assertIn('completed=2', r.stdout + r.stderr)
+        self.assertEqual({status for status, _ in rows().values()}, {'R'})
+
+    def test_decimal_lookalike_serials_stay_distinct_for_intermediates(self):
+        (self.work / 'root/serial').write_text('10E2\n')
+        self.make('int-auth', 'CN=Lookalike CA')
+        self.make('revoke-intermediate', 'KIND=web', 'REASON=superseded')
+        self.assertEqual(self.statuses(), {'1000': 'R', '10E2': 'V'})
+        # The other intermediate still issues, until its own row is revoked.
+        self.make('user', 'CN=alice@example.test', 'SAN_EMAIL=alice@example.test')
+        self.make('revoke-intermediate', 'KIND=auth', 'REASON=superseded')
+        self.assertEqual(self.statuses(), {'1000': 'R', '10E2': 'R'})
+        (self.work / 'intm-auth-ca/.disabled').unlink()
+        r = self.make('user', 'CN=bob@example.test', 'SAN_EMAIL=bob@example.test', success=False)
+        self.assertIn('is revoked in root', r.stderr)
+
     def test_missing_evidence_of_compromised_leaf_fails_closed(self):
         self.make('revoke', 'KIND=web', 'CN=leaf.example', 'REASON=keyCompromise')
         (self.ca / 'newcerts/1000.pem').unlink()

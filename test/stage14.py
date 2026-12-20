@@ -144,6 +144,37 @@ class ListLeafs(unittest.TestCase):
         # after.example was issued under the new CA, not the legacy.
         self.assertNotIn('after.example', cns)
 
+    def test_failing_sort_never_changes_the_selected_authority(self):
+        tools = self.work / 'failing-tools'
+        tools.mkdir()
+        (tools / 'sort').write_text('#!/bin/sh\n[ "$1" = -r ] && exit 1\nexec /usr/bin/sort "$@"\n')
+        (tools / 'sort').chmod(0o700)
+        path = str(tools) + ':' + self.env['PATH']
+        # Without a legacy authority, reissuance takes the newest nonempty dated inventory.
+        self.make('server', 'CN=before.example', 'SAN_DNS=before.example')
+        out = self.work / 'out'
+        for name, cn in (('20250101', 'older'), ('20260101', 'newer')):
+            self.list_leafs(KIND='web', OUT='out/web-leafs-' + name + '.tsv')
+            file = out / ('web-leafs-' + name + '.tsv')
+            file.write_text(file.read_text().replace('before', cn))
+        (out / 'web-leafs-20270101.tsv').write_text('')
+        options = dict(KIND='web', DRY_RUN='1', REISSUE_MODE='cn-only', PATH=path)
+        r = self.run_script('bin/intm-reissue-leafs.sh', **options)
+        self.assertIn('cn=newer.example', r.stdout)
+        self.assertNotIn('cn=older.example', r.stdout)
+
+        self.make('rollover-web', 'INT_CN=Replacement Web CA')
+        self.make('server', 'CN=after.example', 'SAN_DNS=after.example')
+        suffix = next(self.work.glob('intm-web-ca-legacy-*')).name.split('-legacy-')[1]
+        (out / 'web-leafs.tsv').write_text('retained')
+        self.list_leafs(KIND='web', PATH=path)
+        self.assertEqual((out / 'web-leafs.tsv').read_text(), 'retained')
+        rows = self.tsv_rows(out / ('web-leafs-' + suffix + '.tsv'))
+        self.assertEqual([row[2] for row in rows], ['before.example'])
+        r = self.run_script('bin/intm-reissue-leafs.sh', **options)
+        self.assertIn('cn=before.example', r.stdout)
+        self.assertNotIn('cn=after.example', r.stdout)
+
     def test_output_is_overwritten_on_second_call(self):
         self.make('server', 'CN=first.example', 'SAN_DNS=first.example')
         self.list_leafs(KIND='web')

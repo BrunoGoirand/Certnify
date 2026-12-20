@@ -122,6 +122,15 @@ class Migration(unittest.TestCase):
             self.assertEqual(self.cert(path, *fields), extensions)
             self.assertNotEqual(self.cert(path, '-pubkey'), public)
 
+    def test_decimal_lookalike_serials_migrate_separately(self):
+        self.run_cmd(['make', 'server', 'CN=first.example', 'DAYS=200'])
+        (self.ca / 'serial').write_text('10E2\n')
+        self.run_cmd(['make', 'server', 'CN=second.example', 'DAYS=300'])
+        self.rollover()
+        r = self.run_cmd(['make', 'reissue-leafs-web'])
+        for serial in ('1000', '10E2'):
+            self.assertIn('serial=' + serial + ' status=completed', r.stdout)
+
     def test_missing_metadata_stale_inventory_and_policy_drift_fail_without_mutation(self):
         self.run_cmd(['make', 'server', 'CN=first.example'])
         self.run_cmd(['make', 'server', 'CN=second.example'])

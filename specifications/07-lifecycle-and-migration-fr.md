@@ -41,7 +41,8 @@ Les deux transitions utilisent la disposition commune et les règles d’import 
 ## Sélection de la source et de la sortie d’inventaire
 
 INT_DIR explicite sélectionne la source. Sinon, KIND sélectionne le répertoire historique le
-plus récent, avec repli sur l’actif. Inclure les lignes V et, en option, R/E par
+plus récent, avec repli sur l’actif uniquement si aucun répertoire historique n’existe. Le plus
+récent est le dernier nom dans l’ordre des octets, comparé sans tri externe. Inclure les lignes V et, en option, R/E par
 INCLUDE_REVOKED/INCLUDE_EXPIRED ; le listage n’exécute pas la maintenance des expirations et ne
 prouve pas l’appartenance cryptographique à l’émetteur. Le format strict à quatre colonnes et
 le remplacement préparé de la sortie sont spécifiés au chapitre 03. OUT=- n’émet que le TSV,
@@ -236,7 +237,8 @@ se transformer en démons. L’annulation de l’utilitaire de publication par S
 propage indépendamment du traitement des nouvelles tentatives sur erreur du système
 d’exploitation. Pendant un envoi ou une relecture, elle arrête la séquence, signale l’artefact
 courant comme échoué et se termine avec un code non nul après nettoyage du groupe de processus ;
-cet artefact ne doit pas être ensuite signalé comme vérifié. L’annulation n’annule pas les
+cet artefact ne doit pas être ensuite signalé comme vérifié. Un signal reçu pendant le démarrage
+d’un hook prend effet dès que son groupe de processus peut être arrêté. L’annulation n’annule pas les
 écritures locales ou distantes déjà achevées. Le verrou de l’espace de travail reste détenu pour
 stabiliser l’état local des CRL. Après le transfert, les empreintes locales et l’état de reprise
 de la CRL sont recontrôlés. Une tentative expirée laisse la CRL locale validée et libère le

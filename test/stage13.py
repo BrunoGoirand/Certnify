@@ -73,6 +73,34 @@ class Scope(unittest.TestCase):
                                 process.kill()
                             process.communicate(timeout=5)
 
+    def test_cancellation_during_hook_startup_leaves_no_child(self):
+        # Signal after the hook has started, before the publisher holds its handle.
+        driver = '''
+import os, runpy, signal, subprocess, sys, time
+number, script = getattr(signal, sys.argv.pop(1)), sys.argv.pop(1)
+real = subprocess.Popen
+def popen(*args, **kwargs):
+    process = real(*args, **kwargs)
+    os.kill(os.getpid(), number)
+    time.sleep(0.05)
+    return process
+subprocess.Popen = popen
+runpy.run_path(script, run_name='__main__')
+'''
+        for name in ('SIGTERM', 'SIGINT'):
+            with self.subTest(signal=name), tempfile.TemporaryDirectory() as folder:
+                (Path(folder) / 'one').write_text('bytes')
+                env = dict(PATH=os.environ['PATH'], ALLOW_ADMIN_HOOKS='1',
+                           PUBLISH_CMD='sleep 1; touch leaked', PUBLISH_FETCH_CMD='cat %FILE%')
+                r = subprocess.run([sys.executable, '-B', '-c', driver, name, str(SOURCE / 'bin/pki-publish.py'), 'one'],
+                                   cwd=folder, env=env, capture_output=True, text=True, timeout=10)
+                self.assertEqual(r.returncode, 1, r.stderr)
+                self.assertIn('Publication interrupted', r.stderr)
+                self.assertNotIn('Traceback', r.stderr)
+                self.assertIn('artifact=one status=failed', r.stdout)
+                time.sleep(1.5)
+                self.assertFalse((Path(folder) / 'leaked').exists())
+
     def test_annexes_are_not_synced_but_all_operational_history_is(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)

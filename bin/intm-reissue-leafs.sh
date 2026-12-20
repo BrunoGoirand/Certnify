@@ -10,12 +10,12 @@ source "$(dirname "$0")/pki-env.sh"
 pki_plan_or_begin
 
 # ------------------------------------------------------------------
-# Réémission batch des leafs (modèle SANS symlink)
+# Batch leaf reissuance (model WITHOUT symlinks)
 #
-# Entrées (env):
-#   KIND=web|smime|code|user|archives      (si INPUT ne permet pas de l'inférer)
-#   INPUT=out/<kind>-leafs[-<TS>].tsv      (optionnel; auto-sélection si vide)
-#   LEGACY_DIR=...                         (optionnel; auto si vide)
+# Inputs (env):
+#   KIND=web|smime|code|user|archives      (when INPUT does not imply it)
+#   INPUT=out/<kind>-leafs[-<TS>].tsv      (optional; selected when empty)
+#   LEGACY_DIR=...                         (optional; automatic when empty)
 #   ACTIVE_DIR=intm-${KIND}-ca             (auto)
 #   ISSUE_CMD='SAN="DNS:$CN" DAYS=397 bin/gen-server.sh' (trusted shell command)
 #   REISSUE_MODE=preserve|cn-only       (default: preserve; requires source evidence)
@@ -35,22 +35,15 @@ done
 [[ "$COL_SERIAL" != "$COL_EXPIRES" && "$COL_SERIAL" != "$COL_CN" && "$COL_EXPIRES" != "$COL_CN" ]] \
   || die "Inventory columns must be distinct"
 
-# Helper macOS-safe: retourne le TSV daté le + récent pour un KIND
+# Print the newest nonempty dated TSV of a KIND, or nothing when there is none.
 newest_tsv_for_kind() {
-  local k="$1"
-  local c
-  local matches=()
+  local k="$1" c newest=""
   shopt -s nullglob
-  matches=(out/"${k}"-leafs-*.tsv)
+  for c in out/"${k}"-leafs-*.tsv; do
+    [[ ! -s "$c" ]] || newest="$(lexical_max "$newest" "$c")"
+  done
   shopt -u nullglob
-  (( ${#matches[@]} )) || return 0
-  while IFS= read -r c; do
-    if [[ -s "$c" ]]; then
-      printf '%s\n' "$c"
-      return 0
-    fi
-  done < <(printf '%s\n' "${matches[@]}" | sort -r)
-  printf ''
+  printf '%s' "$newest"
 }
 
 # ---------- 0) Si INPUT fourni, essaie d'inférer KIND ----------
@@ -72,23 +65,13 @@ if [[ -z "${KIND:-}" ]]; then
   [[ -n "$KIND" ]] || die "Impossible d'inférer KIND automatiquement."
 fi
 
-# ---------- 2) Recherche du DERNIER TS de rollover ----------
-latest_legacy=""
-latest_ts=""
-shopt -s nullglob
-legcands=(intm-"${KIND}"-ca-legacy-*)
-shopt -u nullglob
-if (( ${#legcands[@]} )); then
-  latest_legacy="$(printf '%s\n' "${legcands[@]}" | sort -r | head -n1 || true)"
-  if [[ -n "$latest_legacy" ]]; then
-    # extrait tout après "-legacy-"
-    latest_ts="${latest_legacy#intm-"${KIND}"-ca-legacy-}"
-  fi
-fi
+# ---------- 2) Find the LATEST rollover suffix ----------
+latest_legacy="$(latest_legacy_dir "$KIND")"
+latest_ts="${latest_legacy#intm-"${KIND}"-ca-legacy-}"
 
-# ---------- 3) Sélection stricte du TSV quand un legacy existe ----------
-# Si un rollover a eu lieu (dernier legacy détecté), on attend le TSV
-# out/<kind>-leafs-<latest_ts>.tsv ; s'il n'existe pas → on guide l'utilisateur et on sort.
+# ---------- 3) Strict TSV selection when a legacy authority exists ----------
+# After a rollover, out/<kind>-leafs-<latest_ts>.tsv is required; when it is
+# missing, explain how to create it and stop.
 if [[ -n "$latest_ts" ]]; then
   expected_tsv="out/${KIND}-leafs-${latest_ts}.tsv"
   if [[ -z "${INPUT:-}" || "$INPUT" == "out/${KIND}-leafs.tsv" ]]; then
@@ -103,14 +86,14 @@ if [[ -n "$latest_ts" ]]; then
     echo "       KIND='${KIND}' bin/list-leafs-by-issuer.sh"
     die "TSV introuvable pour le dernier rollover (${latest_ts}). Abandon."
   fi
-  # S’il existe mais est vide → rien à faire, on sort proprement
+  # Present but empty: nothing to do, succeed
   if [[ ! -s "$INPUT" ]]; then
     info "Aucun leaf à réémettre (TSV vide) pour le rollover ${latest_ts} : $INPUT"
     info "Batch result: total=0 completed=0 already_completed=0 planned=0 failed=0"
     exit 0
   fi
 else
-  # Aucun legacy détecté → pas de rollover récent : on reste souple (fallback)
+  # No legacy authority, hence no rollover: fall back to the available TSV
   if [[ -z "${INPUT:-}" ]]; then
     sel="$(newest_tsv_for_kind "$KIND")"
     if [[ -n "$sel" ]]; then
@@ -122,7 +105,7 @@ else
   if [[ ! -f "$INPUT" ]]; then
     die "Spécifie INPUT=... (TSV existant), introuvable: $INPUT"
   fi
-  # S’il existe mais est vide → rien à réémettre (OK)
+  # Present but empty: nothing to reissue, succeed
   if [[ ! -s "$INPUT" ]]; then
     info "Aucun leaf à réémettre (TSV vide) : $INPUT"
     info "Batch result: total=0 completed=0 already_completed=0 planned=0 failed=0"
@@ -130,25 +113,12 @@ else
   fi
 fi
 
-# ---------- 4) Répertoires actif & legacy ----------
+# ---------- 4) Active and legacy directories ----------
 ACTIVE_DIR="${ACTIVE_DIR:-intm-${KIND}-ca}"
 ACTIVE_DIR="$(resolve_authority "$ACTIVE_DIR")"
 [[ -d "$ACTIVE_DIR" ]] || die "Répertoire actif introuvable: $ACTIVE_DIR"
 
-if [[ -z "${LEGACY_DIR:-}" ]]; then
-  if [[ -n "$latest_ts" && -d "intm-${KIND}-ca-legacy-${latest_ts}" ]]; then
-    LEGACY_DIR="intm-${KIND}-ca-legacy-${latest_ts}"
-  else
-    shopt -s nullglob
-    legcands=(intm-"${KIND}"-ca-legacy-*)
-    shopt -u nullglob
-    LEGACY_DIR=""
-    if (( ${#legcands[@]} )); then
-      LEGACY_DIR="$(printf '%s\n' "${legcands[@]}" | sort -r | head -n1 || true)"
-    fi
-    [[ -n "$LEGACY_DIR" ]] || LEGACY_DIR=""
-  fi
-fi
+LEGACY_DIR="${LEGACY_DIR:-$latest_legacy}"
 if [[ -n "${LEGACY_DIR:-}" ]]; then LEGACY_DIR="$(resolve_authority "$LEGACY_DIR")"; fi
 if [[ -n "${LEGACY_DIR:-}" && ! -d "$LEGACY_DIR" ]]; then
   die "LEGACY_DIR fourni mais introuvable: $LEGACY_DIR"

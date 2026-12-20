@@ -79,7 +79,7 @@ revoke_same_key_intermediates() {
       continue
     fi
     if ossl ca -batch -config "$ROOT_DIR/root/openssl.cnf" -revoke "$ROOT_DIR/root/newcerts/$serial.pem" -crl_reason "$reason" \
-      && status="$(PKI_ROW_SERIAL="$serial" awk -F '\t' '$4==ENVIRON["PKI_ROW_SERIAL"]{print $1}' "$index")" \
+      && status="$(index_field "$index" "$serial" 1)" \
       && [[ "$status" == R ]] && index_set_filename_for_revoked "$index" "$serial"; then
       echo "[SAME-KEY] serial=$serial status=completed"
     else
