@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Source version maintenance; deliberately independent of PKI bootstrap."""
 import argparse
+from contextlib import contextmanager
 import os
 from pathlib import Path
 import re
@@ -21,12 +22,22 @@ def read_version(root):
     return value.rstrip('\n')
 
 
-def bump(root, level):
-    if level not in ('patch', 'minor', 'major'):
-        raise ValueError('LEVEL is required: patch, minor or major')
+@contextmanager
+def maintenance_lock(root):
+    """Serialize every command that reads then changes VERSION, releases included."""
     lock = root / '.version-bump.lock'
     # A separate source-maintenance lock avoids involving operational CA state.
     lock.mkdir()
+    try:
+        yield
+    finally:
+        lock.rmdir()
+
+
+def bump(root, level):
+    """Replace VERSION; the caller holds maintenance_lock."""
+    if level not in ('patch', 'minor', 'major'):
+        raise ValueError('LEVEL is required: patch, minor or major')
     temporary = None
     try:
         old = read_version(root)
@@ -47,7 +58,6 @@ def bump(root, level):
     finally:
         if temporary is not None and os.path.exists(temporary):
             os.unlink(temporary)
-        lock.rmdir()
 
 
 def main():
@@ -58,7 +68,8 @@ def main():
         if args.operation == 'show':
             print(read_version(ROOT))
         else:
-            bump(ROOT, os.environ.get('LEVEL', ''))
+            with maintenance_lock(ROOT):
+                bump(ROOT, os.environ.get('LEVEL', ''))
     except (OSError, ValueError, UnicodeError) as error:
         print('[ERR] ' + str(error), file=sys.stderr)
         return 1

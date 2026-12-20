@@ -102,7 +102,8 @@ class Versioning(unittest.TestCase):
         before = snapshot(self.seed)
         with mock.patch.object(module.os, 'replace', side_effect=OSError('injected replacement failure')):
             with self.assertRaises(OSError):
-                module.bump(self.seed, 'patch')
+                with module.maintenance_lock(self.seed):
+                    module.bump(self.seed, 'patch')
         self.assertEqual(before, snapshot(self.seed))
 
     def test_archive_exact_members_and_usable_without_git(self):

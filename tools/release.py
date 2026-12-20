@@ -11,7 +11,7 @@ import subprocess
 import sys
 import tempfile
 
-from version import bump, read_version
+from version import bump, maintenance_lock, read_version
 
 ROOT = Path(__file__).resolve().parents[1]
 REMOTE_TIMEOUT = 120
@@ -146,7 +146,9 @@ def release(level, dry_run=False, timeout=REMOTE_TIMEOUT):
     object_id = git('rev-parse', ref)
     # Once the push starts, only the remote can tell whether it took effect.
     uncertain = ('; remote state is UNCERTAIN, publication may have succeeded: check '
-                 '"git ls-remote --tags origin ' + ref + '" for ' + object_id + ' before any retry')
+                 # Origin may fetch from a mirror; name the push destination without showing it.
+                 '\'git ls-remote --tags "$(git remote get-url --push origin)" ' + ref + '\' for '
+                 + object_id + ' before any retry')
     try:
         remote_git(timeout, destination, 'push', '--no-follow-tags', destination, ref + ':' + ref)
         published = remote_git(timeout, destination, 'ls-remote', '--tags', destination, ref)
@@ -174,7 +176,9 @@ def main():
         # Empty directories are not Git changes. Only this invocation removes its lock.
         lock.mkdir()
         owned = True
-        release(args.level, args.dry_run, args.timeout)
+        # Held from the first read of VERSION, so no standalone bump can interleave.
+        with maintenance_lock(ROOT):
+            release(args.level, args.dry_run, args.timeout)
         return 0
     except (OSError, ValueError, subprocess.CalledProcessError, KeyboardInterrupt) as error:
         print('Release stopped: ' + redact(str(error))
