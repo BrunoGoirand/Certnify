@@ -166,6 +166,8 @@ class ListLeafs(unittest.TestCase):
         self.make('rollover-web', 'INT_CN=Replacement Web CA')
         self.make('server', 'CN=after.example', 'SAN_DNS=after.example')
         suffix = next(self.work.glob('intm-web-ca-legacy-*')).name.split('-legacy-')[1]
+        # An older legacy name must never win.
+        (self.work / 'intm-web-ca-legacy-19700101000000').mkdir()
         (out / 'web-leafs.tsv').write_text('retained')
         self.list_leafs(KIND='web', PATH=path)
         self.assertEqual((out / 'web-leafs.tsv').read_text(), 'retained')
@@ -174,6 +176,9 @@ class ListLeafs(unittest.TestCase):
         r = self.run_script('bin/intm-reissue-leafs.sh', **options)
         self.assertIn('cn=before.example', r.stdout)
         self.assertNotIn('cn=after.example', r.stdout)
+        self.run_script('bin/intm-rollback-to-legacy.sh', KIND='web', PATH=path)
+        self.assertIn('before.example', (self.ca / 'index.txt').read_text())
+        self.assertNotIn('after.example', (self.ca / 'index.txt').read_text())
 
     def test_output_is_overwritten_on_second_call(self):
         self.make('server', 'CN=first.example', 'SAN_DNS=first.example')

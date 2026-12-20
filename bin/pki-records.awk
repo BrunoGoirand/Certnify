@@ -83,7 +83,7 @@ BEGIN {
         if(cs !~ /^[1-4]$/ || ce !~ /^[1-4]$/ || cc !~ /^[1-4]$/ || cs==ce || cs==cc || ce==cc) fail("Inventory columns must be distinct positions 1..4")
     }
     if(mode=="serial") current=hex(ENVIRON["PKI_RECORD_COUNTER"])
-    if(mode=="serial-target") target=hex(ENVIRON["PKI_RECORD_SERIAL"])
+    if(mode=="serial-target" || mode=="serial-expiry") target=hex(ENVIRON["PKI_RECORD_SERIAL"])
 }
 {
     # Support CRLF without removing embedded control characters.
@@ -108,9 +108,9 @@ BEGIN {
     if($5=="") fail("Empty certificate locator")
     cn=cn_from_dn($6)
     if(greater(serial,max)) max=serial
-    if(mode=="serial-target" && ("s" serial)==("s" target)) {
+    if((mode=="serial-target" || mode=="serial-expiry") && ("s" serial)==("s" target)) {
         if(ENVIRON["PKI_REQUIRE_CN"]=="1" && ("n" cn)!=("n" wanted)) fail("Artifact belongs to a different CN")
-        output[++rows]=$4 US $5
+        output[++rows]=$4 US (mode=="serial-expiry" ? iso(expiry) : $5)
     }
     if(mode=="list" && ($1=="V" || ($1=="R" && ENVIRON["INCLUDE_REVOKED"]=="1") || ($1=="E" && ENVIRON["INCLUDE_EXPIRED"]=="1")))
         output[++rows]=$4 OFS iso(expiry) OFS cn OFS $5

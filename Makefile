@@ -1,89 +1,89 @@
 # PKI Toolkit — Makefile
 # -------------------------------------------------------------
-# Vue d’ensemble
-#   Boîte à outils PKI pour générer une racine, des intermédiaires spécialisés
-#   (web, auth, code, smime, archive) et émettre/vérifier/révoquer des certificats.
+# Overview
+#   PKI toolkit to generate a root and specialized intermediates
+#   (web, auth, code, smime, archive), and to issue, verify and revoke certificates.
 #
-# Cibles principales
+# Main targets
 #   make help
 #   make root CN="Root CA" [DAYS=7300]
 #   make intermediate KIND=web CN="Web Issuing CA" [DAYS=3650]
 #   make int-web | int-auth | int-code | int-smime | int-archive [CN="..."]
 #
-# Émission de certificats (feuilles) — **INT_DIR auto-déduit** depuis la cible :
-#   Mapping par défaut :
+# Certificate issuance (leaves) — **INT_DIR is inferred** from the target:
+#   Default mapping:
 #     server → KIND=web      → INT_DIR=intm-web-ca
 #     user   → KIND=auth     → INT_DIR=intm-auth-ca
 #     dev    → KIND=code     → INT_DIR=intm-code-ca
 #     email  → KIND=smime    → INT_DIR=intm-smime-ca
 #     doc    → KIND=archive  → INT_DIR=intm-archive-ca
 #
-#   Exemples :
+#   Examples:
 #   make server  CN="app.example.com"   [SAN="DNS:app.example.com"] [DAYS=397]
 #   make user    CN="john@example.com"  [SAN="email:john@example.com"] [DAYS=825]
 #   make dev     CN="CI Signing Key"    [DAYS=730]
 #   make email   CN="john@example.com"  KEY_ALG=RSA|SMIME_MODE=sign  [SAN="email:john@example.com"] [DAYS=730]
 #   make doc     CN="Records Seal"      [DAYS=3600]
-#   Alias compat : make code / make archive
+#   Compatibility aliases: make code / make archive
 #
-#   (Override possible à tout moment : KIND=… ou INT_DIR=…)
-#     ex. make server INT_DIR=pki-data/staging → autorité web personnalisée (créée avec KIND=web)
-#     ex. make user   INT_DIR=pki-data/clients → INT_DIR prioritaire
+#   (Can always be overridden: KIND=… or INT_DIR=…)
+#     ex. make server INT_DIR=pki-data/staging → custom web authority (created with KIND=web)
+#     ex. make user   INT_DIR=pki-data/clients → INT_DIR takes precedence
 #
-# Vérification / Révocation (feuilles)
+# Verification / Revocation (leaves)
 #   make verify KIND=web FILE="path/to/cert.crt" [VERIFY_CRL=0|1] [VERIFY_MODE=normal|tolerate_revoked|info|strict]
-#     - ou via résolution par CN et choix d’intermédiaire :
+#     - or by CN and a selected intermediate:
 #       make verify KIND=web  CN="app.example.com"
 #       make verify INT_DIR="intm-smime-ca" CN="john@example.com"
 #
 #   make revoke KIND=web FILE="path/to/cert.crt"
-#     - ou via CN + choix d’intermédiaire :
+#     - or by CN and a selected intermediate:
 #       make revoke KIND=web  CN="app.example.com"        REASON="keyCompromise"
 #       make revoke INT_DIR="intm-smime-ca" CN="john@example.com" REASON="cessationOfOperation"
 #
-# Gestion des CRL (intermédiaires & racine)
+# CRL management (intermediates and root)
 #   make crl-root
 #   make crl       [CRL_INT_DIR=... | INT_DIR=... | KIND=...] [CRL_DAYS=7]
 #   make crl-show  [CRL_INT_DIR=... | INT_DIR=... | KIND=...]
 #   make crl-all   [CRL_DAYS=7]
 #
-# Révocation / Vérif d’un intermédiaire depuis la racine
+# Revoke / check an intermediate from the root
 #   make revoke-intermediate INT_DIR=pki-data/issuing REASON=cessationOfOperation [CRL_UPDATE=1] [CRL_DAYS=7]
-#     - ou : make revoke-intermediate KIND=web REASON=keyCompromise
-#     - Note : 'privilegeWithdrawn' est mappé (OpenSSL ne l’accepte pas) via MAP_PRIV_WITHDRAWN_TO=...
+#     - or: make revoke-intermediate KIND=web REASON=keyCompromise
+#     - Note: 'privilegeWithdrawn' is mapped (OpenSSL rejects it) through MAP_PRIV_WITHDRAWN_TO=...
 #
 #   make verify-intermediate-revoked INT_DIR=pki-data/issuing
-#     - ou : make verify-intermediate-revoked KIND=smime
+#     - or: make verify-intermediate-revoked KIND=smime
 #
-# Aide & utilitaires
+# Help and utilities
 #   make ls-web | ls-auth | ls-code | ls-smime | ls-archive
 #   make tree
 #   make clean
 #     Preview only; CLEAN_APPLY=1 explicitly deletes validated PKI/output directories.
 #   make show-intermediate-serial INT_DIR=intm-web-ca
-#     - ou : make show-intermediate-serial KIND=web
+#     - or: make show-intermediate-serial KIND=web
 #   make crl-root-revoked INT_DIR=intm-web-ca
-#     - ou : make crl-root-revoked KIND=web
+#     - or: make crl-root-revoked KIND=web
 #   make test-smoke
 #
-# Variables utiles
-#   CN        : Common Name (ex. app.example.com, john@example.com, etc.)
-#   SAN       : subjectAltName (ex. DNS:app.example.com | email:john@example.com | URI:...)
-#   DAYS      : Validité (jours). Valeurs par défaut selon le TYPE (server/user/dev/email/doc).
-#   KIND      : Catégorie d’intermédiaire: web | auth | code | smime | archive | generic
-#   INT_DIR   : Dossier intermédiaire, ex. intm-web-ca (prioritaire sur KIND lorsqu’il est fourni).
-#   PROFILE   : Section d’extensions d’openssl.cnf (défauts déjà posés par TYPE).
-#   VERIFY_CRL: 0/1 — active la vérif CRL dans `make verify`.
-#   VERIFY_MODE: normal | tolerate_revoked | info | strict — contrôle le code de sortie de `make verify`.
-#   CRL_DAYS  : Périodicité CRL (jours) pour `make crl`, `crl-all`, `revoke-intermediate` (CRL_UPDATE=1).
-#   MAP_PRIV_WITHDRAWN_TO : Raison de repli si REASON=privilegeWithdrawn (non supporté par OpenSSL CLI).
+# Useful variables
+#   CN        : Common Name (e.g. app.example.com, john@example.com)
+#   SAN       : subjectAltName (e.g. DNS:app.example.com | email:john@example.com | URI:...)
+#   DAYS      : Validity (days). Defaults depend on TYPE (server/user/dev/email/doc).
+#   KIND      : Intermediate category: web | auth | code | smime | archive | generic
+#   INT_DIR   : Intermediate directory, e.g. intm-web-ca (takes precedence over KIND when set).
+#   PROFILE   : Extension section of openssl.cnf (TYPE already sets the default).
+#   VERIFY_CRL: 0/1 — enables CRL checks in `make verify`.
+#   VERIFY_MODE: normal | tolerate_revoked | info | strict — controls the exit status of `make verify`.
+#   CRL_DAYS  : CRL period (days) for `make crl`, `crl-all`, `revoke-intermediate` (CRL_UPDATE=1).
+#   MAP_PRIV_WITHDRAWN_TO : Fallback reason for REASON=privilegeWithdrawn (unsupported by the OpenSSL CLI).
 #
-# Conventions & remarques
-#   - Intermédiaires : intm-<KIND>-ca (ex. intm-web-ca, intm-auth-ca, …), créés via `make intermediate`.
+# Conventions and remarks
+#   - Intermediates: intm-<KIND>-ca (e.g. intm-web-ca, intm-auth-ca, …), created with `make intermediate`.
 #   - CN identity is distinct from filenames; see specifications/04-cryptography-and-profiles.md.
 #     Ordinary names keep spaces/@; unsafe/reserved names use a digest.
-#   - Les SAN sont injectés dans le CSR et recopiés à la signature (copy_extensions = copy).
-#   - Les scripts corrigent l’index OpenSSL si `filename=unknown` (newcerts/<serial>.pem).
+#   - SANs are injected into the CSR and copied when signing (copy_extensions = copy).
+#   - The scripts correct the OpenSSL index when `filename=unknown` (newcerts/<serial>.pem).
 # -------------------------------------------------------------
 
 SHELL := /bin/bash
@@ -420,7 +420,7 @@ int-generic:
 generic:
 	bin/gen-generic.sh
 
-# Server certs (legacy SAN kept + SAN_* pour scripts modernes)
+# Server certs (legacy SAN kept + SAN_* for modern scripts)
 server:
 	INT_DIR="$${INT_DIR:-}" CN="$${CN:-}" \
 	DAYS="$${DAYS:-}" PROFILE="$${PROFILE:-}" \
@@ -495,7 +495,7 @@ archive:
 	QUIET_OPENSSL="$${QUIET_OPENSSL:-}" \
 	bin/gen-archive.sh
 
-# --- Vérification & Révocation ---
+# --- Verification and revocation ---
 .PHONY: verify revoke
 
 verify:
@@ -521,14 +521,14 @@ revoke:
 	DEBUG="$${DEBUG:-0}" \
 	bin/revoke-leaf.sh
 
-# ========= Révocation d'un intermédiaire (depuis la RACINE) =========
+# ========= Revoke an intermediate (from the ROOT) =========
 # Usage:
 #   make revoke-intermediate INT_DIR=pki-data/issuing REASON=cessationOfOperation [CRL_UPDATE=1] [CRL_DAYS=7]
 #   make revoke-intermediate KIND=smime REASON=keyCompromise   (also revokes other certificates of the same key)
 #   make revoke-intermediate KIND=web SERIAL=1000 REASON=keyCompromise   (previous intermediate)
 .PHONY: revoke-intermediate revoke-intm-and-leafs verify-intermediate-revoked
 
-# Révoque un intermédiaire (intm-*-ca) depuis la racine
+# Revoke an intermediate (intm-*-ca) from the root
 revoke-intermediate:
 	INT_DIR="$${INT_DIR:-}" \
 	KIND="$${KIND:-}" \
@@ -541,8 +541,7 @@ revoke-intermediate:
 	DEBUG="$${DEBUG:-0}" \
 	bin/revoke-intm.sh
 
-# Revoke intermediate + all its issued leafs
-# Révoque un intermédiaire + tous ses certificats leafs valides
+# Revoke an intermediate and all its valid leaf certificates
 revoke-intm-and-leafs:
 	INT_DIR="$${INT_DIR:-}" \
 	KIND="$${KIND:-}" \
@@ -558,7 +557,7 @@ revoke-intm-and-leafs:
 verify-intermediate-revoked:
 	INT_DIR="$${INT_DIR:-}" KIND="$${KIND:-}" CRL_INT_DIR="$${CRL_INT_DIR:-}" bin/crl.sh verify-intermediate
 
-# --- Qualité de vie ---
+# --- Convenience ---
 .PHONY: ls-web ls-auth ls-code ls-smime ls-archive test-smoke
 ls-web:
 	@ls -l intm-web-ca/certs || true
@@ -583,16 +582,16 @@ tree:
 	@find . -maxdepth 3 -type d -print | sed 's,^./,,'
 
 clean:
-	# aperçu ; CLEAN_APPLY=1 supprime les répertoires PKI reconnus
+	# preview; CLEAN_APPLY=1 deletes the recognized PKI directories
 	bin/crl.sh clean
 
-# ========= CRL de la RACINE =========
+# ========= ROOT CRL =========
 # Usage: make crl-root
 crl-root:
 	INT_DIR="$${INT_DIR:-}" KIND="$${KIND:-}" CRL_INT_DIR="$${CRL_INT_DIR:-}" bin/crl.sh root
 
-# ========= CRL de l’intermédiaire choisi (par CRL_INT_DIR, INT_DIR ou KIND) =========
-# Exemples :
+# ========= CRL of the selected intermediate (by CRL_INT_DIR, INT_DIR or KIND) =========
+# Examples:
 #   make crl CRL_INT_DIR=pki-data/issuing
 #   make crl INT_DIR=intm-smime-ca
 #   make crl KIND=smime
@@ -604,27 +603,27 @@ crl:
 crl-show:
 	INT_DIR="$${INT_DIR:-}" KIND="$${KIND:-}" CRL_INT_DIR="$${CRL_INT_DIR:-}" bin/crl.sh show
 
-# ========= Régénérer les CRL de TOUS les intermédiaires intm-* (s’ils ont openssl.cnf) =========
+# ========= Regenerate the CRLs of ALL intm-* intermediates (those with openssl.cnf) =========
 crl-all:
 	INT_DIR="$${INT_DIR:-}" KIND="$${KIND:-}" CRL_INT_DIR="$${CRL_INT_DIR:-}" bin/crl.sh all
 
-# ========= Affiche le serial de l'intermédiaire choisi =========
-# Usage :
+# ========= Show the serial of the selected intermediate =========
+# Usage:
 #   make show-intermediate-serial INT_DIR=pki-data/issuing
 #   make show-intermediate-serial KIND=web
 .PHONY: show-intermediate-serial
 show-intermediate-serial:
 	INT_DIR="$${INT_DIR:-}" KIND="$${KIND:-}" CRL_INT_DIR="$${CRL_INT_DIR:-}" bin/crl.sh serial
 
-# ========= Liste des entrées révoquées de la CRL racine en surlignant l'intermédiaire choisi =========
-# Usage :
+# ========= List the revoked entries of the root CRL, highlighting the selected intermediate =========
+# Usage:
 #   make crl-root-revoked INT_DIR=pki-data/issuing
 #   make crl-root-revoked KIND=smime
 .PHONY: crl-root-revoked
 crl-root-revoked:
 	INT_DIR="$${INT_DIR:-}" KIND="$${KIND:-}" CRL_INT_DIR="$${CRL_INT_DIR:-}" bin/crl.sh root-revoked
 
-# --- Rollover d'un intermédiaire (nouvelle clé/CSR/cert + alias optionnel) ---
+# --- Intermediate rollover (new key/CSR/certificate + optional alias) ---
 .PHONY: rollover-%
 rollover-%:
 	KIND="$${CERTNIFY_TARGET#rollover-}"; export KIND; \
@@ -637,7 +636,7 @@ rollover-%:
 	QUIET_OPENSSL="$${QUIET_OPENSSL:-}" \
 	bin/intm-rollover.sh
 
-# --- Liste des leafs émis par un intermédiaire (TSV) ---
+# --- List the leaves issued by an intermediate (TSV) ---
 list-leafs-%:
 	@set -euo pipefail ; \
 	KIND="$${CERTNIFY_TARGET#list-leafs-}"; \

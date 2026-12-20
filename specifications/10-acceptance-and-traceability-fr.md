@@ -310,7 +310,7 @@ qualification distincte sur chaque pile de stockage ; l’arrêt de processus et
 | Commande | Scénarios | Couverture principale |
 | --- | ---: | --- |
 | make test-stage0 | 6 | Manifeste source, exclusions, initialisation de la racine, instantanés, cohérence de la carte de tests courante |
-| make test-stage1 | 10 | Analyse stricte des enregistrements, arithmétique des numéros de série, sélection par CN, inventaires |
+| make test-stage1 | 11 | Analyse stricte des enregistrements, arithmétique des numéros de série, comparaison textuelle des numéros avec chaque AWK installé (awk, gawk, mawk), sélection par CN, inventaires |
 | make test-stage2 | 21 | Admission du backend et chemins d’exécutable avec espaces, configuration racine personnalisée, contrôles de configuration sans errexit, échecs d’écriture du propriétaire de verrou, chemins canoniques, générations, concurrence, rollover/rollback, initialisation achevée et contrats de propriété et de traps dans le même shell |
 | make test-stage3 | 9 | Adaptateurs de commande réels, isolation de l’entrée des lots, résultats et reçus de lots, FILE/CHAIN |
 | make test-stage4 | 20 | Erreurs de confiance et de CRL, révocation idempotente, numéros de série d’apparence décimale identique, réponse à une compromission de clé, aperçus en lecture seule, actualisation en échec, erreurs d’affichage de la CRL racine et listes vides ou révoquées |

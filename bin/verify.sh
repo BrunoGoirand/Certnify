@@ -5,17 +5,17 @@
 # Part of the Certnify PKI Toolkit — https://github.com/brunogoirand/certnify
 #
 
-# verify.sh — Vérification d'un certificat leaf émis par un intermédiaire
+# verify.sh — verify a leaf certificate issued by an intermediate
 # FILE: authority-relative, matching workspace-relative, or contained absolute path.
 #
-# Usage :
+# Usage:
 #   KIND=web FILE=certs/app.example.com.cert.pem VERIFY_CRL=1 VERIFY_MODE=info bin/verify.sh
-#   # ou par CN (sans FILE) :
+#   # or by CN (without FILE):
 #   INT_DIR="intm-web-ca" CN="app.example.com" VERIFY_MODE=normal bin/verify.sh
 #
-# Notes :
+# Notes:
 # - Selection priority: INT_DIR > KIND; INT_DIR is a workspace path (e.g. intm-web-ca, pki-data/issuing)
-# - Vérif : root en -CAfile (ancre) + intermédiaire en -untrusted (chaîne)
+# - Verification: root as -CAfile (anchor) + intermediate as -untrusted (chain)
 # - VERIFY_CRL=1 requires valid issuer and root CRLs with full-chain coverage
 # - VERIFY_MODE = normal | tolerate_revoked | info | strict
 # - VERIFY_DNS / VERIFY_IP / VERIFY_EMAIL / VERIFY_URI / VERIFY_SUBJECT: one expected identity
@@ -38,7 +38,7 @@ OPENSSL="${OPENSSL:-openssl}"
 
 
 safe() {
-  # Sanitize légère si besoin ailleurs (pas utilisée pour la résolution désormais)
+  # Light sanitizing for other uses (no longer used for resolution)
   local s="$1"
   s="${s//[^A-Za-z0-9._-]/_}"
   while [[ "$s" == *"__"* ]]; do s="${s//__/_}"; done
@@ -47,7 +47,7 @@ safe() {
 }
 
 # ---------------------------
-# Sélection intermédiaire (INT_DIR > KIND) + sanity checks
+# Intermediate selection (INT_DIR > KIND) + sanity checks
 # ---------------------------
 
 CA_DIR=""
@@ -65,12 +65,12 @@ check_config root
 [[ -f "$ROOT_DIR/$CA_DIR/openssl.cnf" ]] || die "Fichier manquant: '$ROOT_DIR/$CA_DIR/openssl.cnf'."
 
 # ---------------------------
-# Entrées & défauts
+# Inputs and defaults
 # ---------------------------
 
-CN="${CN:-}"                          # ex: CN=app.example.com (optionnel si FILE est fourni)
-FILE="${FILE:-}"                      # ex: FILE=certs/app.example.com.cert.pem
-VERIFY_CRL="${VERIFY_CRL:-0}"         # 1 pour activer la vérif CRL
+CN="${CN:-}"                          # e.g. CN=app.example.com (optional when FILE is set)
+FILE="${FILE:-}"                      # e.g. FILE=certs/app.example.com.cert.pem
+VERIFY_CRL="${VERIFY_CRL:-0}"         # 1 enables CRL verification
 VERIFY_MODE="${VERIFY_MODE:-normal}"  # normal | tolerate_revoked | info | strict
 identity_count=0
 identity_type=''
@@ -110,7 +110,7 @@ assert_intermediate_ready
 cd "$ROOT_DIR/$CA_DIR"
 
 # ---------------------------
-# Résolution du fichier certificat — règle UNIQUE
+# Certificate file resolution — SINGLE rule
 # ---------------------------
 
 if [[ -z "$FILE" ]]; then
@@ -126,7 +126,7 @@ FILE="$(resolve_leaf_file "$CA_DIR" "$FILE")"
 [[ -f "$FILE" ]] || die "Certificate not found: $FILE (expected canonical path certs/<CN>.cert.pem)"
 
 # ---------------------------
-# Chaîne de confiance : root (ancre) + intermédiaire (untrusted)
+# Trust chain: root (anchor) + intermediate (untrusted)
 # ---------------------------
 
 FILE="$(authority_path "$CA_DIR" "$FILE")"
@@ -137,7 +137,7 @@ INT_CRT="$ISSUER_CERT"
 [[ -f "$INT_CRT"  ]] || die "Intermediate CA introuvable: $INT_CRT"
 
 # ---------------------------
-# Construction des arguments openssl verify
+# Build the openssl verify arguments
 # ---------------------------
 
 case "$VERIFY_MODE" in normal|tolerate_revoked|info|strict) ;; *) die "Unknown VERIFY_MODE: $VERIFY_MODE" ;; esac

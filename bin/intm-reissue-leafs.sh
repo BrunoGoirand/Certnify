@@ -46,7 +46,7 @@ newest_tsv_for_kind() {
   printf '%s' "$newest"
 }
 
-# ---------- 0) Si INPUT fourni, essaie d'inférer KIND ----------
+# ---------- 0) Infer KIND from an explicit INPUT ----------
 if [[ -n "${INPUT:-}" && -z "${KIND:-}" ]]; then
   base="$(basename "$INPUT")"           # ex: web-leafs-<TS>.tsv | web-leafs.tsv
   [[ "$base" == *-leafs.tsv || "$base" == *-leafs-*.tsv ]] || die "Specify KIND for a nonstandard INPUT basename"
@@ -54,7 +54,7 @@ if [[ -n "${INPUT:-}" && -z "${KIND:-}" ]]; then
   [[ -n "$KIND" ]] || die "Impossible d'inférer KIND depuis INPUT: $INPUT"
 fi
 
-# ---------- 1) Si KIND encore vide, on essaie via les TSV existants ----------
+# ---------- 1) Otherwise infer KIND from the existing TSV files ----------
 if [[ -z "${KIND:-}" ]]; then
   shopt -s nullglob
   any=(out/*-leafs-*.tsv out/*-leafs.tsv)

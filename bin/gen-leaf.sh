@@ -67,8 +67,8 @@
 #  KEY_CURVE="prime256v1|secp384r1"   # EC curve (default: prime256v1)
 #  KEY_EDDSA="Ed25519|Ed448"     # For EdDSA (default: Ed25519)
 #
-#  FORCE_NEW_KEY=1               # Régénère une nouvelle clé privée même si private/<CN>.key.pem existe (sauvegarde .bak auto)
-#  FORCE_NEW_KEY=rotate          # N’écrase rien : nouvelle clé/CSR/cert sous <CN>-<tag>, puis renommés en <CN>-<SERIAL> après émission
+#  FORCE_NEW_KEY=1               # Generate a new private key even if private/<CN>.key.pem exists (automatic .bak backup)
+#  FORCE_NEW_KEY=rotate          # Overwrite nothing: new key/CSR/cert under <CN>-<tag>, renamed to <CN>-<SERIAL> after issuance
 #
 #  ── Validity / Lifetime ───────────────────────────────────────
 #  DAYS=825                      # Leaf validity (default depends on ACTION)
@@ -115,21 +115,21 @@ cleanup() {
 trap 'rc=$?; cleanup; pki_exit "$rc"' EXIT
 
 # --- Action-aware mode (server|user|dev|email|doc) ---
-# Priorité à ACTION; TYPE reste supporté pour compat (TYPE=server → ACTION=server)
+# ACTION takes precedence; TYPE remains supported for compatibility (TYPE=server → ACTION=server)
 ACTION="${ACTION:-${TYPE:-}}"
 
 if [[ -n "$ACTION" ]]; then
-  # mapping strict et INT_DIR cohérent (via pki-env.sh)
+  # strict mapping and consistent INT_DIR (through pki-env.sh)
   require_int_dir_for_action "$ACTION"
 
-  # Défauts par action (overridables par l'env appelant)
+  # Defaults per action (the caller's environment can override them)
   case "$ACTION" in
     server)
       : "${EXT_SECTION:=server_cert}"
       : "${DAYS:=397}"
       ;;
     user)
-      # selon ta conf openssl.cnf: client_cert | usr_cert
+      # depending on openssl.cnf: client_cert | usr_cert
       : "${EXT_SECTION:=client_cert}"
       : "${DAYS:=825}"
       ;;
@@ -164,9 +164,9 @@ OU="${OU:-}"
 DN_MAXLEN="${DN_MAXLEN:-128}"
 
 # ---- Behaviour / Safety Switches ----
-# 0 (défaut)  : comportement normal
-# 1           : force une nouvelle clé (sauvegarde l’ancienne en .bak)
-# rotate      : garde l’ancienne intacte et écrit la nouvelle série (key/csr/cert) sous un suffixe
+# 0 (default) : ordinary behavior
+# 1           : force a new key (the old one is backed up as .bak)
+# rotate      : keep the old set intact and write the new one (key/csr/cert) under a suffix
 FORCE_NEW_KEY="${FORCE_NEW_KEY:-0}"   # 0|1|rotate
 
 # trim/normalize
@@ -200,8 +200,8 @@ EXT_SECTION="${EXT_SECTION:-server_cert}"
 QUIET_OPENSSL="${QUIET_OPENSSL:-1}"
 
 # ---- Resolve intermediate dir ----
-# Si ACTION est défini, require_int_dir_for_action a déjà résolu/validé.
-# Sinon, on retombe sur la même logique partagée que le reste du toolkit.
+# When ACTION is set, require_int_dir_for_action has already resolved and validated it.
+# Otherwise, use the same shared logic as the rest of the toolkit.
 if [[ -z "${INT_DIR:-}" && -z "${KIND:-}" ]]; then
   die "INT_DIR manquant (ou fournis ACTION/KIND pour résolution) ; ex: INT_DIR=intm-web-ca ou INT_DIR=internet"
 fi
@@ -251,7 +251,7 @@ if [[ -n "${CERTNIFY_MIGRATION_SOURCE:-}" ]]; then
   MIGRATION_CA_ARGS=(-preserveDN)
 fi
 
-# ---- Rotate mode (chemin suffixé) ----
+# ---- Rotate mode (suffixed path) ----
 ROTATE_MODE=0
 ROTATE_TAG=""
 if [[ "${FORCE_NEW_KEY:-0}" == "rotate" ]]; then
@@ -259,7 +259,7 @@ if [[ "${FORCE_NEW_KEY:-0}" == "rotate" ]]; then
   ROTATE_TAG="r$(date +%Y%m%d%H%M%S 2>/dev/null || date +%s)-$$"
 fi
 
-# Base des noms de fichiers pour cette émission
+# Base of the file names for this issuance
 ARTIFACT_STEM="$(leaf_stem "$CN")"
 BASE_CN="$ARTIFACT_STEM"
 if [[ "$ROTATE_MODE" == "1" ]]; then
@@ -345,7 +345,7 @@ if [[ -n "$SAN_DNS" || -n "$SAN_IP" || -n "$SAN_EMAIL" || -n "${SAN_URI:-}" ]]; 
     done
   fi
 
-  # URI entries (nouveau)
+  # URI entries
   if [[ -n "$SAN_URI" ]]; then
     IFS=',' read -r -a _uris <<< "$SAN_URI"
     for u in "${_uris[@]}"; do
@@ -471,7 +471,7 @@ CANON_LEAF_KEY=""
 recovery_start "leaf authority=$INT_DIR CN=$CN"
 recovery_note "key=$KEY_PATH csr=$CSR_PATH certificate=$CRT_PATH"
 claim_leaf_name
-# Si FORCE_NEW_KEY=1 et une clé existe, on la sauvegarde puis on régénère.
+# With FORCE_NEW_KEY=1, back up an existing key, then generate a new one.
 if [[ "${FORCE_NEW_KEY:-0}" == "1" ]]; then
   if [[ -s "$KEY_PATH" ]]; then
     ts="$(date +%Y%m%d%H%M%S 2>/dev/null || date +%s)"
@@ -488,7 +488,7 @@ if [[ "${FORCE_NEW_KEY:-0}" == "1" ]]; then
 
 fi
 
-# En mode rotate, le KEY_PATH est déjà suffixé → on génère systématiquement une nouvelle clé si absente
+# In rotate mode KEY_PATH is already suffixed: always generate the missing key
 if [[ ! -s "$KEY_PATH" || "${FORCE_NEW_KEY:-0}" == 1 ]]; then
   gen_private_key "$KEY_ALG" "$KEY_SIZE" "$KEY_CURVE" "$KEY_PATH"
   chmod 600 "$KEY_PATH" 2>/dev/null || true
@@ -530,9 +530,9 @@ fi
 # ---- Make sure next serial won't collide with index.txt ----
 ensure_serial_monotonic "$INT_DIR"
 
-# Trace & garde-fou : montrer le next serial et refuser s'il est absurde
+# Trace and safeguard: show the next serial and refuse an absurd one
 _next_hex="$(tr -d '\r\n' < "$INT_DIR/serial" | tr '[:lower:]' '[:upper:]')"
-# borne "raisonnable": si > 16 hex digits (~ 64 bits) on bloque (ça protège des nexts farfelus type ECE1000F venu d'ailleurs)
+# Refuse more than 16 hex digits (64 bits): such a counter came from elsewhere
 if [[ ! "$_next_hex" =~ ^[0-9A-F]{1,16}$ ]]; then
   die "Next serial in '$INT_DIR/serial' looks invalid: '$_next_hex' (expected 1..16 hex digits). Fix the file then retry."
 fi

@@ -259,7 +259,7 @@ if [[ ! -s "$CRT_PATH" ]]; then
   recovery_note "key=$KEY_PATH staged_certificate=$ROOT_STAGED_CERT"
   recovery_phase self-signing-outcome-uncertain
 
-  # EdDSA: pas de -sha256 (OpenSSL l'ignore, mais on évite de le passer)
+  # EdDSA: no -sha256 (OpenSSL ignores it, but do not pass it)
   use_sha256=1
   case "${effective_key_alg:-}" in
     EDDSA|ED25519|ED448) use_sha256=0 ;;
@@ -287,23 +287,23 @@ if [[ ! -s "$CRT_PATH" ]]; then
   [[ -n "$spki" ]] && info "Root CA SPKI pin (sha256/base64): $spki"
 
   # ---------------------------
-  # Écriture du metadata root
+  # Write the root metadata
   # ---------------------------
   ROOT_META="root/ca.meta"
 
   if declare -F write_ca_meta >/dev/null 2>&1; then
-    # Version factorisée (si write_ca_meta est dispo dans pki-env.sh)
+    # Shared version (when pki-env.sh provides write_ca_meta)
     write_ca_meta \
       "$CRT_PATH" "root/private/ca.key.pem" "$ROOT_META" \
       "${effective_key_alg:-}" "${effective_key_size:-}" "${effective_key_curve:-}" "${effective_key_eddsa:-}" \
       "$DAYS" "" "" "${ROOT_PATHLEN:-}" ""
     info "Metadata written: $ROOT_META"
   else
-    # Fallback inline (équivalent minimal)
+    # Inline fallback (minimal equivalent)
     # --- helpers ---
     trim() { local s="${1-}"; s="${s#"${s%%[![:space:]]*}"}"; s="${s%"${s##*[![:space:]]}"}"; printf '%s' "$s"; }
 
-    # Normalisation ENV
+    # Normalize environment values
     alg_raw="$(trim "${effective_key_alg:-}")"
     alg_lc="$(echo "$alg_raw" | tr '[:upper:]' '[:lower:]')"
     key_size_raw="$(trim "${effective_key_size:-}")"
@@ -372,7 +372,7 @@ else
 fi
 
 # ---------------------------
-# Tests d’intégrité post-émission (ROOT)
+# Post-issuance integrity checks (ROOT)
 # ---------------------------
 if [[ -s "$CRT_PATH" ]]; then
   if "$OPENSSL" verify -auth_level 2 -CAfile "$CRT_PATH" "$CRT_PATH" >/dev/null; then

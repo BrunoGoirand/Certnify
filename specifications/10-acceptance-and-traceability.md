@@ -334,7 +334,7 @@ process termination and mocked barriers do not satisfy that qualification.
 | Command | Scenarios | Primary coverage |
 | --- | ---: | --- |
 | make test-stage0 | 6 | Source manifest, exclusions, root bootstrap, snapshots, current test-map consistency |
-| make test-stage1 | 10 | Strict record parsing, serial arithmetic, CN selection, inventories |
+| make test-stage1 | 11 | Strict record parsing, serial arithmetic, textual serial comparison with every installed AWK (awk, gawk, mawk), CN selection, inventories |
 | make test-stage2 | 21 | Backend admission and executable paths with spaces, custom root configuration, configuration checks without errexit, failed lock-owner writes, canonical paths, generations, concurrency, rollover/rollback, completed bootstrap and same-shell ownership/trap contracts |
 | make test-stage3 | 9 | Actual command adapters, batch input isolation, batch outcomes/receipts, FILE/CHAIN |
 | make test-stage4 | 20 | Trust/CRL errors, idempotent revocation, decimal-lookalike serials, key-compromise response, read-only plans, failed refresh, root CRL display errors and empty/revoked lists |

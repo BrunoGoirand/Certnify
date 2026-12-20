@@ -237,15 +237,15 @@ append_alias_section_from_existing() {
 
 normalize_int_dir() { resolve_authority "$1"; }
 
-# Extrait le kind depuis un INT_DIR de la forme intm-<kind>-ca ; sinon vide.
+# Extract the kind from an INT_DIR named intm-<kind>-ca; empty otherwise.
 kind_from_int_dir() {
   local v="$1"
-  # Compatible Bash 3.2 (pas de =~ avec groupes capteurs portables) → sed
+  # Bash 3.2 compatible (no portable =~ capture groups), hence sed
   sed -n 's/^intm-\(.*\)-ca$/\1/p' <<<"$v"
 }
 
 # expected_kind_for_action <action>
-# Mappe un "verbe" fonctionnel vers le KIND attendu.
+# Map a functional "verb" to the expected KIND.
 # server -> web, user -> auth, dev -> code, email -> smime, doc -> archive
 expected_kind_for_action() {
   local action="$1"
@@ -256,7 +256,7 @@ expected_kind_for_action() {
     email)   printf '%s' 'smime' ;;
     doc)     printf '%s' 'archive' ;;
     generic) printf '%s' 'generic' ;;
-    # pour d'autres actions, on peut étendre ; par défaut: rien
+    # extend here for other actions; nothing by default
     *)
       die "Action inconnue: '${action}' (attendu: server|user|dev|email|doc|generic)"
       ;;
@@ -265,9 +265,9 @@ expected_kind_for_action() {
 
 # --- require_int_dir_for_action -------------------------------------------
 
-# ENV flags (facultatifs) :
-#   REQUIRE_STRICT_KIND=1  → impose que INT_DIR/KIND collent exactement au mapping d’ACTION
-#   ALLOW_KIND_FROM_DIR=1  → si INT_DIR explicite, déduis KIND depuis INT_DIR (défaut: 1)
+# ENV flags (optional):
+#   REQUIRE_STRICT_KIND=1  → INT_DIR/KIND must match the ACTION mapping exactly
+#   ALLOW_KIND_FROM_DIR=1  → infer KIND from an explicit INT_DIR (default: 1)
 require_int_dir_for_action() {
   local action="${1:-}"
   [[ -n "$action" ]] || die "require_int_dir_for_action: action manquante"
@@ -281,18 +281,18 @@ require_int_dir_for_action() {
   local dir="${INT_DIR:-}"
   local kind="${KIND:-}"
 
-  # 1) Si INT_DIR est fourni → on normalise et on gère la cohérence
+  # 1) INT_DIR is set: normalize it and check consistency
   if [[ -n "$dir" ]]; then
     dir="$(normalize_int_dir "$dir")"
     ensure_safe_int_dir "$dir"
 
-    # Déduire un kind potentiel à partir d'INT_DIR si possible
+    # Infer a candidate kind from INT_DIR when possible
     local dir_kind=""
     if [[ "$allow_kind_from_dir" == "1" ]]; then
       dir_kind="$(kind_from_int_dir "$dir")"
     fi
 
-    # Mode strict : il faut que dir_kind (si détectable) et/ou KIND cadrent avec expected_kind
+    # Strict mode: dir_kind (when detectable) and/or KIND must match expected_kind
     if [[ "$strict" == "1" ]]; then
       local ok=1
       if [[ -n "$dir_kind" && "$dir_kind" != "$expected_kind" ]]; then
@@ -306,11 +306,11 @@ require_int_dir_for_action() {
       fi
       kind="$expected_kind"
     else
-      # Mode souple : si KIND est vide et qu’on a un dir_kind, on l’utilise ; sinon on garde KIND tel quel
+      # Flexible mode: use dir_kind when KIND is empty; otherwise keep KIND
       if [[ -z "$kind" && -n "$dir_kind" ]]; then
         kind="$dir_kind"
       fi
-      # Si KIND reste vide, poser quand même le expected_kind (pratique pour les logs)
+      # Still empty: set KIND to expected_kind (useful in logs)
       if [[ -z "$kind" ]]; then
         kind="$expected_kind"
       fi
@@ -320,24 +320,24 @@ require_int_dir_for_action() {
     KIND="$kind"
 
   else
-    # 2) Pas d'INT_DIR fourni → priorité à KIND si présent, sinon fallback mapping d’ACTION
+    # 2) No INT_DIR: KIND takes precedence, then the ACTION mapping
     if [[ -n "$kind" ]]; then
       if [[ "$strict" == "1" && "$kind" != "$expected_kind" ]]; then
         die "Pour l'action '${action}', KIND doit être '${expected_kind}' (reçu: '${kind}')."
       fi
       INT_DIR="intm-${kind}-ca"
     else
-      # Aucun des deux → déduire depuis l’action
+      # Neither is set: infer from the action
       kind="$expected_kind"
       INT_DIR="intm-${kind}-ca"
     fi
-    # Normalise au cas où
+    # Normalize defensively
     INT_DIR="$(normalize_int_dir "$INT_DIR")"
     ensure_safe_int_dir "$INT_DIR"
     KIND="$kind"
   fi
 
-  # 3) Sanity check (exige un openssl.cnf valide pour l’intermédiaire)
+  # 3) Sanity check (requires a valid openssl.cnf for the intermediate)
   if [[ ! -f "${INT_DIR}/openssl.cnf" ]]; then
     die "Intermediate openssl.cnf introuvable: '${INT_DIR}/openssl.cnf' (génère l’intermédiaire '${INT_DIR}' avant)"
   fi
@@ -346,8 +346,8 @@ require_int_dir_for_action() {
   #info "Using intermediate directory: ${INT_DIR} (kind=${KIND}, expected=${expected_kind}, strict=${strict})"
 }
 
-# Optionnel : helper générique si tu veux juste valider un KIND ou un INT_DIR sans action
-# require_int_dir_with_kind  (KIND=..., INT_DIR=... obligatoires et cohérents)
+# Optional: generic helper to validate a KIND or an INT_DIR without an action
+# require_int_dir_with_kind  (KIND=..., INT_DIR=... required and consistent)
 require_int_dir_with_kind() {
   [[ -n "${KIND:-}" ]] || die "KIND manquant"
   [[ -n "${INT_DIR:-}" ]] || die "INT_DIR manquant"
@@ -645,7 +645,7 @@ ensure_serial_monotonic() {
 
 # -------------------------------------------
 # write_ca_meta
-# Écrit le metadata en lecture seule d'une CA (root ou intermédiaire)
+# Write the read-only metadata of a CA (root or intermediate)
 # Usage:
 #   write_ca_meta \
 #     "<CERT_PATH>" "<KEY_PATH>" "<OUT_FILE>" \
@@ -653,11 +653,11 @@ ensure_serial_monotonic() {
 #     "<DAYS>" "<KIND>" "<CA_DIR>" "<PATHLEN_OVERRIDE>" "<ISSUER_CERT_PATH?>"
 #
 # Notes:
-# - Si ISSUER_CERT_PATH est vide → on traite comme self-signed (root).
+# - An empty ISSUER_CERT_PATH means self-signed (root).
 # - Legacy request arguments are accepted for compatibility; key fields and
 #   PATHLEN come from the actual artifacts. Requested lifetime is labeled.
-# - Calcule DN, ISSUER_DN, SERIAL, ISSUER_SERIAL, SPKI_SHA256.
-# - Rend OUT_FILE en lecture seule (444).
+# - Computes DN, ISSUER_DN, SERIAL, ISSUER_SERIAL, SPKI_SHA256.
+# - Makes OUT_FILE read-only (444).
 # -------------------------------------------
 write_ca_meta() {
   local CERT_PATH="$1"
@@ -677,7 +677,7 @@ write_ca_meta() {
   inspect_private_key_metadata "$KEY_PATH"
   local alg_raw="$DETECTED_KEY_ALG"
   local meta_key_size="$DETECTED_KEY_SIZE" meta_key_curve="$DETECTED_KEY_CURVE" meta_key_eddsa="$DETECTED_KEY_EDDSA"
-  # --- DN / Issuer / Serials depuis le(s) cert(s) ---
+  # --- DN / Issuer / Serials from the certificate(s) ---
   local dn_rfc2253 issuer_dn_rfc2253 serial_hex issuer_serial_hex
 
   dn_rfc2253="$("$OPENSSL" x509 -in "$CERT_PATH" -noout -subject -nameopt RFC2253 2>/dev/null | sed 's/^subject=//')"
@@ -704,7 +704,7 @@ write_ca_meta() {
   local policy_config="${CERT_PATH%/certs/*}/openssl.cnf"
   [[ -f "$policy_config" ]] || policy_config="${ROOT_CNF:-$policy_config}"
 
-  # --- Écriture par renommage dans le même répertoire (sans garantie fsync) ---
+  # --- Write by renaming within the same directory (no fsync guarantee) ---
   local _tmp; _tmp="$(mktemp "$(dirname "$OUT_FILE")/.meta.XXXXXX")"
   {
     echo "CREATED_AT=$(date -u +%FT%TZ)"
@@ -921,7 +921,7 @@ CONF
 }
 
 # ------------------------------------------------------------------------------
-# Utils PKI réutilisables
+# Reusable PKI utilities
 # ------------------------------------------------------------------------------
 
 openssl_serial() {

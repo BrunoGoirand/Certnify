@@ -30,6 +30,7 @@ validation scope. Toolkit versions are independent of OpenSSL and PKI data forma
   were also affected. An authority with consecutive serials is exposed from its 227th
   certificate. Compare past revocations with the status in `index.txt`, and repeat the
   revocation of any certificate still marked `V`.
+- Preserving migration reads the source index once per certificate instead of twice.
 - A failing `sort` no longer makes inventory export or batch reissuance use the active
   authority instead of the newest legacy one.
 - Cancelling a CRL publication while a hook is starting no longer leaves that hook running.
