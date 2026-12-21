@@ -7,7 +7,7 @@ migration_extensions() {
 
 migration_subject() (
   set -e
-  subject_der="$(mktemp)" || exit 1
+  subject_der="$(pki_mktemp)" || exit 1
   trap 'rm -f "$subject_der"' EXIT
   offset="$("$OPENSSL" asn1parse -in "$1" | awk '
     /d=2 .*cons: *SEQUENCE/ {if(++n==4) {sub(/:.*/,""); gsub(/ /,""); print}}
@@ -107,7 +107,7 @@ migration_request() {
 migration_preflight() (
   # Only temporary files and a disposable key: no CA signing or state updates.
   set -e
-  stage="$(mktemp -d)" || exit 1
+  stage="$(pki_mktemp -d)" || exit 1
   trap 'rm -rf "$stage"' EXIT
   copying="$(awk '
     /^[ \t]*\[/ {s=$0; gsub(/[ \t\[\]]/,"",s)}

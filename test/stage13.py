@@ -3,6 +3,7 @@
 import importlib.util
 import os
 from pathlib import Path
+import re
 import shlex
 import shutil
 import signal
@@ -193,6 +194,42 @@ class Security(unittest.TestCase):
         self.assertFalse((self.work / '.locks/root-ca.lock').exists())
         fifo.unlink()
         self.make('int-web', 'CN=Now Created')
+
+    def test_temporary_files_follow_tmpdir(self):
+        # Without a template, macOS mktemp uses the per-user Darwin directory even
+        # when TMPDIR is set, which a sandboxed caller may forbid. Runtime scripts
+        # must name a template; pki_mktemp places it under TMPDIR.
+        bare = [script.name + ':' + str(number)
+                for script in sorted((SOURCE / 'bin').glob('*.sh'))
+                for number, line in enumerate(script.read_text().splitlines(), 1)
+                if re.search(r'(?<![\w])mktemp\b(?!\s+(?:-d\s+)?["\w/])', line)]
+        self.assertEqual(bare, [])
+        base = Path(self.temp.name)
+        tmpdir = base / 'tmp'
+        tmpdir.mkdir(mode=0o700)
+        shim = base / 'shim'
+        shim.mkdir()
+        log = base / 'mktemp.log'
+        (shim / 'mktemp').write_text('#!/bin/sh\nprintf "%s\\n" "$*" >> ' + shlex.quote(str(log)) +
+                                     '\nexec ' + shlex.quote(shutil.which('mktemp')) + ' "$@"\n')
+        (shim / 'mktemp').chmod(0o700)
+        self.env.update(PATH=str(shim) + os.pathsep + self.env['PATH'], TMPDIR=str(tmpdir))
+        self.setup_ca()
+        self.make('server', 'CN=tmp.example')
+        self.make('verify', 'KIND=web', 'CN=tmp.example')
+        self.make('revoke', 'KIND=web', 'CN=tmp.example', 'REASON=keyCompromise')
+        calls = log.read_text().splitlines()
+        allowed = (str(tmpdir) + '/certnify.', str(self.work.resolve()) + '/', str(self.work) + '/')
+
+        def placed(call):
+            # A template is required; relative ones stay in the workspace (the cwd).
+            parts = call.split()
+            template = parts[-1] if parts else ''
+            return ('-t' not in parts and 'XXXXXX' in template and not template.startswith('-')
+                    and (not template.startswith('/') or template.startswith(allowed)))
+        self.assertEqual([call for call in calls if not placed(call)], [])
+        self.assertTrue(any(call.split()[-1].startswith(str(tmpdir)) for call in calls))
+        self.assertEqual(list(tmpdir.iterdir()), [])
 
     def test_publication_requires_fetch_before_generation(self):
         self.setup_ca()

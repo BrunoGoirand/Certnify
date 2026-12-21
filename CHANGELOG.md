@@ -5,6 +5,14 @@ validation scope. Toolkit versions are independent of OpenSSL and PKI data forma
 
 ## Unreleased
 
+### Fixed
+
+- Temporary files now follow `TMPDIR` on macOS. Scripts called `mktemp` without a
+  template, which on macOS uses the per-user Darwin temporary directory even when
+  `TMPDIR` is set. A caller confined by a sandbox that forbids that directory could not
+  create a root, issue or revoke; the engine failed closed. The new `pki_mktemp`
+  helper creates these files under `${TMPDIR:-/tmp}`. Linux behavior is unchanged.
+
 ## 4.0.1 — 2026-12-20
 
 This release does not change the toolkit's behavior: scripts, profiles and the Makefile

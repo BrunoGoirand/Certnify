@@ -83,7 +83,7 @@ issuance_category_preflight() (
     [[ "$(expected_kind_for_action "$ACTION")" == "$kind" ]] \
       || die "Issuance category $kind rejects action $ACTION in $INT_DIR"
   fi
-  stage="$(mktemp -d)"
+  stage="$(pki_mktemp -d)"
   trap 'rm -rf "$stage"' EXIT
   "$OPENSSL" genpkey -algorithm EC -pkeyopt ec_paramgen_curve:prime256v1 -out "$stage/key.pem" >/dev/null 2>&1
   "$OPENSSL" req -new -x509 -key "$stage/key.pem" -subj /CN=issuance-preflight \
@@ -129,7 +129,7 @@ check_signing_capability() (
   set -e
   alg="$1"
   case "$alg" in ML-DSA-*|SLH-DSA-*) ;; *) exit 0 ;; esac
-  stage="$(mktemp -d)"
+  stage="$(pki_mktemp -d)"
   trap 'rm -rf "$stage"' EXIT
   printf '[req]\ndistinguished_name = dn\n[dn]\n' > "$stage/req.cnf"
   if ! "$OPENSSL" genpkey -algorithm "$alg" -out "$stage/key.pem" >/dev/null 2>&1 \
@@ -339,7 +339,7 @@ san_names() {
 # These are CSRs only: no CA key is used and no certificate is issued.
 expected_leaf_sans() (
   set -e
-  stage="$(mktemp -d)" || exit 1
+  stage="$(pki_mktemp -d)" || exit 1
   trap 'rm -rf "$stage"' EXIT
   "$OPENSSL" genpkey -algorithm EC -pkeyopt ec_paramgen_curve:prime256v1 -out "$stage/key.pem" >/dev/null 2>&1 || exit 1
   request_args=(-new -utf8 -config "$REQ_CNF_DN" -key "$stage/key.pem" -out "$stage/request.pem")
