@@ -184,6 +184,14 @@ de simples permissions de lecture, pas un stockage immuable. Des opérations en 
 conserver pour inspection des fichiers privés `.key.*`/`.replacement.*` et des fichiers temporaires
 publics.
 
+Les fichiers de travail hors de l’espace de travail (configurations de requête, listes
+d’enregistrements, paquets de vérification, sorties capturées du backend et clés jetables de
+contrôle préalable) sont créés par `pki_mktemp` sous `${TMPDIR:-/tmp}`, en mode 0600, et supprimés
+par leur opération. Un modèle explicite rend `TMPDIR` déterminant sur toutes les plateformes :
+sans modèle, `mktemp` sous macOS utilise le répertoire temporaire Darwin propre à l’utilisateur
+même si `TMPDIR` est défini, ce qu’un appelant en sandbox peut interdire. Les clés d’autorité n’y
+sont jamais placées.
+
 La révocation et l’actualisation normale des CRL restent explicitement réessayables sans ce journal
 d’émission : la ligne R existante est reconnue, aucune seconde révocation n’est effectuée et une
 actualisation génère une nouvelle CRL au compteur supérieur. Une actualisation de CRL peut échouer

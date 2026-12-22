@@ -246,7 +246,7 @@ if [[ -s "$EXISTING_CRT" && -s "$KEY_PATH" ]]; then
 fi
 
 # ---- Build temporary req.cnf with injected DN ----
-REQ_CNF="$(mktemp)"
+REQ_CNF="$(pki_mktemp)"
 render_req_cnf_with_dn "$ROOT_CNF" "$REQ_CNF" "$C" "$O" "$OU" "$CN"
 
 # ---- Self-sign root certificate if missing ----

@@ -34,6 +34,19 @@ die(){ echo "[ERR] $*" >&2; exit 1; }
 info(){ echo "[OK ] $*"; }
 warn(){ echo "[!! ] $*" >&2; }
 
+# ---- Temporary files ----
+# Without a template, macOS mktemp uses the per-user Darwin temporary directory
+# even when TMPDIR is set; an explicit template makes TMPDIR authoritative on
+# every platform, so callers and sandboxes control where these files go.
+pki_mktemp(){
+  local base="${TMPDIR:-/tmp}"
+  if [[ "${1:-}" == -d ]]; then
+    mktemp -d "${base%/}/certnify.XXXXXX"
+  else
+    mktemp "${base%/}/certnify.XXXXXX"
+  fi
+}
+
 # The Python resolver is also the public read-only interface used by clients.
 ROOT_DIR="$(python3 -B "$CERTNIFY_SOURCE_DIR/bin/pki-workspace.py" --path)" || die "Cannot resolve PKI workspace"
 export ROOT_DIR
@@ -470,7 +483,7 @@ render_req_cnf_with_dn() {
 run_quiet() {
   local log rc=0
   if [[ "${QUIET_OPENSSL:-0}" != 1 ]]; then "$@"; return; fi
-  log="$(mktemp)" || return 1
+  log="$(pki_mktemp)" || return 1
   "$@" >/dev/null 2>"$log" || rc=$?
   if [[ "$rc" != 0 ]]; then
     warn "Backend command failed (status $rc):"

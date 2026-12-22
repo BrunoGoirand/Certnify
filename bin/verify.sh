@@ -186,7 +186,7 @@ if [[ "$VERIFY_CRL" == 1 ]]; then
     info "VERIFY STATUS: ERROR"
     die "Requested CRL coverage unavailable or invalid; both issuer and root CRLs are required"
   fi
-  bundle="$(mktemp)"
+  bundle="$(pki_mktemp)"
   cat "$int_crl" "$root_crl" > "$bundle"
 fi
 

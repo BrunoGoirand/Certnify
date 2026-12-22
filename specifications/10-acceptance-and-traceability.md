@@ -346,7 +346,7 @@ process termination and mocked barriers do not satisfy that qualification.
 | make test-stage10 | 11 | Hold release, verified installation recovery and workspace relocation |
 | make test-stage11 | 17 | Persistence ordering/errors, signals during admission, excluded-path admission, durable checkpoints, backend kill, safe resumption and CRL read/write admission |
 | make test-stage12 | 8 | Authority categories, compiled EKUs, custom profiles/paths, immutable category, batch admission, post-signing fencing and explicit generic command |
-| make test-stage13 | 8 | Administrator hook opt-in, persistence scope, publication deadlines/cancellation, including during hook startup, and remote read-back validation |
+| make test-stage13 | 9 | Administrator hook opt-in, persistence scope, publication deadlines/cancellation, including during hook startup, remote read-back validation, and temporary files under TMPDIR |
 | make test-stage14 | 10 | Leaf inventories, status selection, stdout/file output, authority selectors and legacy resolution, including with a failing sort |
 | make test-smoke | Integration workflow | Kinds, profiles, SANs, issuance, revocation, rekey, CLI examples and intermediate verification status before/after revocation |
 

@@ -72,7 +72,7 @@ if [[ "$OUT" != "-" ]]; then
 fi
 
 # Validate the entire selection before publishing or replacing an inventory.
-TMP_LIST="$(mktemp)"
+TMP_LIST="$(pki_mktemp)"
 TMP_EXPORT=""
 trap 'rc=$?; rm -f "$TMP_LIST"; [[ -z "$TMP_EXPORT" ]] || rm -f "$TMP_EXPORT"; pki_exit "$rc"' EXIT
 INCLUDE_REVOKED="$INCLUDE_REVOKED" INCLUDE_EXPIRED="$INCLUDE_EXPIRED" \

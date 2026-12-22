@@ -322,7 +322,7 @@ qualification distincte sur chaque pile de stockage ; l’arrêt de processus et
 | make test-stage10 | 11 | Levée de suspension, reprise d’installation vérifiée et déplacement de l’espace de travail |
 | make test-stage11 | 17 | Ordre et erreurs de persistance, signaux pendant l’admission, admission des chemins exclus, points de reprise durables, backend tué, reprise sûre et admission CRL en lecture et en écriture |
 | make test-stage12 | 8 | Catégories d’autorités, EKU compilés, profils et chemins personnalisés, catégorie immuable, admission de lot, barrière après signature et commande générique explicite |
-| make test-stage13 | 8 | Autorisation explicite des hooks d’administrateur, périmètre de persistance, échéances et annulation de publication, y compris au démarrage d’un hook, validation par relecture distante |
+| make test-stage13 | 9 | Autorisation explicite des hooks d’administrateur, périmètre de persistance, échéances et annulation de publication, y compris au démarrage d’un hook, validation par relecture distante, fichiers temporaires sous TMPDIR |
 | make test-stage14 | 10 | Inventaires de certificats finaux, sélection par statut, sortie stdout et fichier, sélecteurs d’autorité et résolution historique, y compris avec un tri défaillant |
 | make test-smoke | Parcours d’intégration | Types, profils, SAN, émission, révocation, remplacement de clé, exemples en ligne de commande et statut de vérification d’un intermédiaire avant et après révocation |
 

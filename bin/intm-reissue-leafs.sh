@@ -157,7 +157,7 @@ fi
 # Validate every row before executing any command. Non-whitespace separators
 # preserve empty TSV columns; unsupported/malformed input fails as a whole.
 source_plan=""
-PARSED_INPUT="$(mktemp)"
+PARSED_INPUT="$(pki_mktemp)"
 trap 'rc=$?; rm -f "$PARSED_INPUT" "${source_plan:-}"; pki_exit "$rc"' EXIT
 COL_SERIAL="$COL_SERIAL" COL_EXPIRES="$COL_EXPIRES" COL_CN="$COL_CN" \
   pki_records inventory "$INPUT" > "$PARSED_INPUT"
@@ -167,7 +167,7 @@ export CERTNIFY_EXPECTED_ISSUER
 # Validate the complete source selection and destination policy before any claim.
 if [[ "$REISSUE_MODE" == preserve && -z "${ISSUE_CMD:-}" ]]; then
   INT_CNF="$ROOT_DIR/$ACTIVE_DIR/openssl.cnf"
-  source_plan="$(mktemp)"
+  source_plan="$(pki_mktemp)"
   probed='|'
   while IFS=$'\x1F' read -r serial expires cn; do
     source_id="$( set -e; migration_load "$LEGACY_DIR" "$serial" "$cn" "$expires"; migration_preflight "$ACTIVE_DIR"; printf '%s ' "$KEY_ALG"; certificate_id "$MIGRATION_CERT" )"

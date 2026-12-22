@@ -117,7 +117,7 @@ pki_records validate "$INT_INDEX" >/dev/null
 # ---------------------------
 
 # Freeze selected rows before any mutation. Preflight all historical signers.
-PLAN="$(mktemp)"
+PLAN="$(pki_mktemp)"
 trap 'rc=$?; rm -f "$PLAN"; pki_exit "$rc"' EXIT
 awk -F '\t' 'BEGIN{OFS=sprintf("%c",31)} $1~/^[VRE]$/{print $1,$4,$5}' "$INT_INDEX" > "$PLAN"
 total=0; ok=0; ko=0; planned=0; completed=0

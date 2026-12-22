@@ -377,7 +377,7 @@ fi
 # ---------------------------
 # Render a request config (DN injected; drop empty lines)
 # ---------------------------
-REQ_CNF="$(mktemp)"
+REQ_CNF="$(pki_mktemp)"
 render_req_cnf_with_dn "$INT_CNF" "$REQ_CNF" "$C" "$O" "$OU" "$CN"
 
 # ---------------------------

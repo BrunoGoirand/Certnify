@@ -174,6 +174,13 @@ for consumers that bypass toolkit locking. Permissions 0400/0444 are ordinary
 read-only permissions, not immutable storage. Failed operations may retain
 private `.key.*`/`.replacement.*` and public temporary files for inspection.
 
+Scratch files outside the workspace (request configurations, record lists,
+verification bundles, captured backend output and disposable preflight keys) are
+created by `pki_mktemp` under `${TMPDIR:-/tmp}`, mode 0600, and removed by their
+operation. An explicit template makes `TMPDIR` authoritative on every platform:
+without one, macOS `mktemp` uses the per-user Darwin temporary directory even when
+`TMPDIR` is set, which a sandboxed caller may forbid. Authority keys never go there.
+
 Revocation and normal CRL refresh remain explicitly retryable without this
 issuance journal: the existing R row is recognized, no second revocation is
 performed, and a refresh generates a new CRL with a higher counter. A CRL refresh

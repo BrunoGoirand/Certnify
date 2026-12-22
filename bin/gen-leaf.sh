@@ -288,8 +288,8 @@ claim_leaf_name check
 if [[ ! -s "$KEY_PATH" || "$FORCE_NEW_KEY" != 0 ]]; then check_signing_capability "$KEY_ALG"; fi
 
 # ---- Build a transient req config with DN and SAN ----
-REQ_CNF_TMP="$(mktemp)"
-REQ_CNF_DN="$(mktemp)"
+REQ_CNF_TMP="$(pki_mktemp)"
+REQ_CNF_DN="$(pki_mktemp)"
 
 # 1) Start from intermediate CNF (must contain req/req_distinguished_name and placeholders)
 cp "$INT_CNF" "$REQ_CNF_TMP"
@@ -436,7 +436,7 @@ if [[ "${ALLOW_DUPLICATE_CN:-0}" != "1" ]]; then
   INT_INDEX="$INT_DIR/index.txt"
   [[ -f "$INT_INDEX" ]] || die "Missing intermediate index: $INT_INDEX"
 
-  DUPS_TMP="$(mktemp -t dupcn.XXXXXX || mktemp)"
+  DUPS_TMP="$(pki_mktemp)"
   if ! pki_records duplicates "$INT_INDEX" > "$DUPS_TMP"; then
     rm -f "$DUPS_TMP"
     die "Cannot safely select duplicate CNs from $INT_INDEX"
