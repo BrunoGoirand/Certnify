@@ -5,6 +5,12 @@ validation scope. Toolkit versions are independent of OpenSSL and PKI data forma
 
 ## Unreleased
 
+## 4.0.2 — 2026-12-22
+
+This release changes only where scripts create their temporary files. Commands,
+profiles, policies and PKI storage are unchanged. Coming from 3.x, read the 4.0.0
+breaking changes and upgrade steps below first.
+
 ### Fixed
 
 - Temporary files now follow `TMPDIR` on macOS. Scripts called `mktemp` without a
@@ -12,6 +18,13 @@ validation scope. Toolkit versions are independent of OpenSSL and PKI data forma
   `TMPDIR` is set. A caller confined by a sandbox that forbids that directory could not
   create a root, issue or revoke; the engine failed closed. The new `pki_mktemp`
   helper creates these files under `${TMPDIR:-/tmp}`. Linux behavior is unchanged.
+
+### Validation
+
+Stages 0 to 14 and the smoke test ran on macOS with OpenSSL 4.1.1, Bash 3.2 and
+GNU Make 3.81. The continuous integration suites ran on Linux. A new stage 13 test
+checks, statically and at run time, that every temporary file is created under
+`TMPDIR` or inside the workspace.
 
 ## 4.0.1 — 2026-12-20
 
